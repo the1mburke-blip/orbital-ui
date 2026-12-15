@@ -1,0 +1,1493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>dsh — Orbit Dispatch Console [STATIC MOCKUP]</title>
+<style>
+  :root {
+    --bg-void: #06090f;
+    --bg-canvas: #090e17;
+    --bg-panel: #0d131f;
+    --bg-card: #111927;
+    --bg-card-empty: #0a0f18;
+    --bg-inset: #080c14;
+
+    --border-subtle: #1a2436;
+    --border-mid: #25344d;
+    --border-strong: #354a6b;
+
+    --text-primary: #e6edf7;
+    --text-secondary: #98abc7;
+    --text-muted: #5d718f;
+
+    --running: #22d3a6;
+    --running-bg: rgba(34, 211, 166, 0.10);
+    --running-border: rgba(34, 211, 166, 0.42);
+
+    --blocked: #f59e0b;
+    --blocked-bg: rgba(245, 158, 11, 0.11);
+    --blocked-border: rgba(245, 158, 11, 0.45);
+
+    --evidence: #38bdf8;
+    --evidence-bg: rgba(56, 189, 248, 0.11);
+    --evidence-border: rgba(56, 189, 248, 0.46);
+
+    --failed: #f43f5e;
+    --failed-bg: rgba(244, 63, 94, 0.12);
+    --failed-border: rgba(244, 63, 94, 0.48);
+
+    --pilot: #60a5fa;
+    --pilot-bg: rgba(96, 165, 250, 0.12);
+    --pilot-border: rgba(96, 165, 250, 0.55);
+
+    --mockup: #c084fc;
+    --mockup-bg: rgba(192, 132, 252, 0.12);
+    --mockup-border: rgba(192, 132, 252, 0.45);
+
+    --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg-void);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Main App Shell */
+  .dsh-shell {
+    min-height: 100vh;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    grid-template-columns: 1fr 336px;
+    grid-template-areas:
+      "topbar topbar"
+      "orbit  slack"
+      "dock   slack";
+    background: var(--bg-void);
+  }
+
+  /* Top Command Bar */
+  .topbar {
+    grid-area: topbar;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 9px 16px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border-mid);
+    flex-wrap: wrap;
+  }
+
+  .topbar-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 0.06em;
+    color: var(--text-primary);
+    padding-right: 10px;
+    border-right: 1px solid var(--border-mid);
+  }
+
+  .brand-mark {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 1.5px solid var(--pilot);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle, rgba(96, 165, 250, 0.35) 0%, transparent 70%);
+  }
+
+  .brand-mark::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--pilot);
+  }
+
+  .mockup-pill {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--mockup);
+    background: var(--mockup-bg);
+    border: 1px solid var(--mockup-border);
+    padding: 3px 8px;
+    border-radius: 3px;
+    text-transform: uppercase;
+  }
+
+  .status-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-secondary);
+    background: var(--bg-inset);
+    border: 1px solid var(--border-subtle);
+    padding: 4px 9px;
+    border-radius: 4px;
+  }
+
+  .status-chip strong {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  .dot-running { background: var(--running); box-shadow: 0 0 6px var(--running); }
+  .dot-blocked { background: var(--blocked); }
+  .dot-evidence { background: var(--evidence); }
+  .dot-failed { background: var(--failed); }
+  .dot-empty { background: var(--text-muted); }
+
+  .allowances {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    background: var(--bg-inset);
+    border: 1px solid var(--border-subtle);
+    padding: 4px 10px;
+    border-radius: 4px;
+  }
+
+  .allowances-label {
+    color: var(--text-muted);
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    margin-right: 4px;
+  }
+
+  .route-tag {
+    color: var(--text-secondary);
+    padding: 1px 6px;
+    border-radius: 3px;
+    background: #101826;
+    border: 1px solid var(--border-subtle);
+  }
+
+  .route-tag b {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+
+  .route-tag.warn {
+    border-color: var(--failed-border);
+    color: #fda4af;
+  }
+
+  .btn {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 6px 12px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    line-height: 1;
+    transition: background-color 0.12s ease, border-color 0.12s ease;
+  }
+
+  .btn-kill-all {
+    background: rgba(244, 63, 94, 0.18);
+    border-color: var(--failed);
+    color: #ffe4e6;
+    padding: 7px 14px;
+  }
+
+  .btn-kill-all:hover {
+    background: rgba(244, 63, 94, 0.30);
+  }
+
+  .btn-kill-sm {
+    font-size: 10px;
+    padding: 3px 7px;
+    background: rgba(244, 63, 94, 0.12);
+    border-color: var(--failed-border);
+    color: #fda4af;
+  }
+
+  .btn-kill-sm:hover {
+    background: rgba(244, 63, 94, 0.25);
+  }
+
+  .btn-dispatch {
+    background: rgba(96, 165, 250, 0.20);
+    border-color: var(--pilot);
+    color: #eff6ff;
+    padding: 7px 14px;
+  }
+
+  .btn-dispatch:hover {
+    background: rgba(96, 165, 250, 0.32);
+  }
+
+  .btn-approve {
+    background: rgba(34, 211, 166, 0.16);
+    border-color: var(--running);
+    color: #d1fae5;
+  }
+
+  .btn-approve:hover {
+    background: rgba(34, 211, 166, 0.28);
+  }
+
+  .btn-merge {
+    background: rgba(56, 189, 248, 0.18);
+    border-color: var(--evidence);
+    color: #e0f2fe;
+  }
+
+  .btn-merge:hover {
+    background: rgba(56, 189, 248, 0.30);
+  }
+
+  .btn-reject {
+    background: rgba(245, 158, 11, 0.12);
+    border-color: var(--blocked-border);
+    color: #fde68a;
+  }
+
+  .btn-reject:hover {
+    background: rgba(245, 158, 11, 0.24);
+  }
+
+  /* Orbit Canvas */
+  .orbit-section {
+    grid-area: orbit;
+    position: relative;
+    padding: 18px 20px;
+    background:
+      radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.07) 0%, rgba(9, 14, 23, 0.96) 54%, var(--bg-void) 100%);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .orbit-watermark {
+    position: absolute;
+    top: 10px;
+    left: 16px;
+    z-index: 2;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    pointer-events: none;
+  }
+
+  .orbit-legend {
+    position: absolute;
+    top: 10px;
+    right: 16px;
+    z-index: 2;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .orbit-stage {
+    position: relative;
+    width: 100%;
+    max-width: 1240px;
+    margin: 16px auto 4px auto;
+  }
+
+  .orbit-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .orbit-grid {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(3, auto);
+    gap: 16px 20px;
+    align-items: stretch;
+  }
+
+  /* Seat Cards */
+  .seat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-mid);
+    border-radius: 6px;
+    padding: 11px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.38);
+    position: relative;
+  }
+
+  .seat-card.state-running {
+    border-color: var(--running-border);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4), inset 0 2px 0 0 var(--running);
+  }
+
+  .seat-card.state-blocked {
+    border-color: var(--blocked-border);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4), inset 0 2px 0 0 var(--blocked);
+  }
+
+  .seat-card.state-evidence {
+    border-color: var(--evidence-border);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4), inset 0 2px 0 0 var(--evidence);
+  }
+
+  .seat-card.state-failed {
+    border-color: var(--failed-border);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4), inset 0 2px 0 0 var(--failed);
+  }
+
+  .seat-card.state-empty {
+    background: var(--bg-card-empty);
+    border: 1px dashed var(--border-mid);
+    box-shadow: none;
+    color: var(--text-muted);
+  }
+
+  .seat-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .seat-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--text-primary);
+    min-width: 0;
+  }
+
+  .seat-card.state-empty .seat-title {
+    color: var(--text-secondary);
+  }
+
+  .seat-idx {
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .seat-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .state-badge {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    padding: 2px 7px;
+    border-radius: 3px;
+    text-transform: uppercase;
+    border: 1px solid transparent;
+  }
+
+  .badge-running {
+    color: var(--running);
+    background: var(--running-bg);
+    border-color: var(--running-border);
+  }
+
+  .badge-blocked {
+    color: var(--blocked);
+    background: var(--blocked-bg);
+    border-color: var(--blocked-border);
+  }
+
+  .badge-evidence {
+    color: var(--evidence);
+    background: var(--evidence-bg);
+    border-color: var(--evidence-border);
+  }
+
+  .badge-failed {
+    color: #fda4af;
+    background: var(--failed-bg);
+    border-color: var(--failed-border);
+  }
+
+  .badge-empty {
+    color: var(--text-muted);
+    background: rgba(93, 113, 143, 0.10);
+    border-color: var(--border-mid);
+  }
+
+  .model-line {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-secondary);
+    background: var(--bg-inset);
+    border: 1px solid var(--border-subtle);
+    border-radius: 3px;
+    padding: 4px 7px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .model-tag {
+    font-size: 9px;
+    color: var(--text-muted);
+    letter-spacing: 0.07em;
+    flex-shrink: 0;
+  }
+
+  .model-str {
+    color: #cbd5e1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .seat-card.state-empty .model-str {
+    color: var(--text-muted);
+  }
+
+  .meta-grid {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px 10px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    align-items: baseline;
+  }
+
+  .meta-k {
+    color: var(--text-muted);
+    font-size: 10px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .meta-v {
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .seat-card.state-empty .meta-v {
+    color: var(--text-muted);
+  }
+
+  .meta-v.val-warn { color: var(--blocked); }
+  .meta-v.val-err { color: #fda4af; }
+  .meta-v.val-info { color: var(--evidence); }
+  .meta-v.val-tool {
+    color: #a5f3fc;
+  }
+
+  .empty-banner {
+    margin-top: auto;
+    border-top: 1px dashed var(--border-subtle);
+    padding-top: 6px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+    text-align: center;
+  }
+
+  /* Centre Pilot Node */
+  .pilot-node {
+    background: linear-gradient(180deg, #131e30 0%, #0d1523 100%);
+    border: 1.5px solid var(--pilot-border);
+    border-radius: 8px;
+    padding: 12px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    box-shadow:
+      0 0 0 4px rgba(96, 165, 250, 0.06),
+      0 0 34px rgba(56, 189, 248, 0.14),
+      0 10px 26px rgba(0, 0, 0, 0.55);
+  }
+
+  .pilot-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .pilot-title {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #dbeafe;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .pilot-core-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--pilot);
+    box-shadow: 0 0 10px var(--pilot);
+  }
+
+  .pilot-meta {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 7px;
+    background: rgba(6, 9, 15, 0.65);
+    border: 1px solid var(--border-subtle);
+    border-radius: 3px;
+  }
+
+  .pilot-input {
+    width: 100%;
+    min-height: 76px;
+    resize: none;
+    background: var(--bg-inset);
+    border: 1px solid var(--border-mid);
+    border-radius: 4px;
+    padding: 8px 9px;
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    line-height: 1.45;
+  }
+
+  .pilot-input:focus {
+    outline: none;
+    border-color: var(--pilot);
+  }
+
+  .pilot-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .pilot-route-info {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+
+  .pilot-route-info span {
+    color: var(--text-secondary);
+  }
+
+  /* Bottom Evidence & Approval Dock */
+  .dock {
+    grid-area: dock;
+    background: var(--bg-panel);
+    border-top: 1px solid var(--border-mid);
+    padding: 12px 18px 14px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .dock-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .dock-title {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+  }
+
+  .dock-counts {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    display: flex;
+    gap: 12px;
+  }
+
+  .dock-counts strong {
+    color: var(--text-primary);
+  }
+
+  .dock-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .packet-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-mid);
+    border-radius: 6px;
+    padding: 11px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .packet-card.packet-exec {
+    border-left: 3px solid var(--blocked);
+  }
+
+  .packet-card.packet-evd {
+    border-left: 3px solid var(--evidence);
+  }
+
+  .packet-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .packet-id {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .packet-origin {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+
+  .packet-body {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    background: var(--bg-inset);
+    border: 1px solid var(--border-subtle);
+    border-radius: 4px;
+    padding: 7px 9px;
+    color: var(--text-primary);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .packet-cmd {
+    color: #fde68a;
+    word-break: break-all;
+  }
+
+  .packet-evidence-lines {
+    color: #bae6fd;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+  }
+
+  .packet-submeta {
+    font-size: 10px;
+    color: var(--text-muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .packet-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 2px;
+  }
+
+  .packet-hash {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+
+  .btn-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Right Read-Only Slack Feed Panel */
+  .slack-panel {
+    grid-area: slack;
+    background: var(--bg-panel);
+    border-left: 1px solid var(--border-mid);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .slack-header {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .slack-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .slack-channel {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .readonly-pill {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--text-secondary);
+    background: var(--bg-inset);
+    border: 1px solid var(--border-mid);
+    padding: 2px 6px;
+    border-radius: 3px;
+  }
+
+  .slack-meta {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .slack-feed {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .slack-msg {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-bottom: 11px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .slack-msg:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  .msg-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .msg-author {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-primary);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .bot-tag {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--pilot);
+    background: var(--pilot-bg);
+    border: 1px solid rgba(96, 165, 250, 0.35);
+    padding: 0 4px;
+    border-radius: 2px;
+    letter-spacing: 0.04em;
+  }
+
+  .msg-time {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+
+  .msg-body {
+    font-size: 12px;
+    color: var(--text-secondary);
+    line-height: 1.45;
+  }
+
+  .msg-body code {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: #e2e8f0;
+    background: var(--bg-inset);
+    border: 1px solid var(--border-subtle);
+    padding: 0 4px;
+    border-radius: 3px;
+  }
+
+  .msg-callout {
+    margin-top: 4px;
+    padding: 5px 8px;
+    border-radius: 3px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    background: var(--bg-inset);
+    border-left: 2px solid var(--border-strong);
+    color: var(--text-secondary);
+  }
+
+  .msg-callout.c-warn { border-left-color: var(--blocked); color: #fde68a; }
+  .msg-callout.c-err { border-left-color: var(--failed); color: #fda4af; }
+  .msg-callout.c-evd { border-left-color: var(--evidence); color: #bae6fd; }
+
+  .slack-footer {
+    padding: 9px 14px;
+    border-top: 1px solid var(--border-subtle);
+    background: var(--bg-inset);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  /* Responsive fallback for smaller viewports */
+  @media (max-width: 1240px) {
+    .dsh-shell {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto auto auto auto;
+      grid-template-areas:
+        "topbar"
+        "orbit"
+        "dock"
+        "slack";
+    }
+    .slack-panel {
+      border-left: none;
+      border-top: 1px solid var(--border-mid);
+    }
+  }
+
+  @media (max-width: 920px) {
+    .orbit-grid {
+      grid-template-columns: 1fr;
+    }
+    .orbit-svg {
+      display: none;
+    }
+    .dock-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="dsh-shell">
+
+  <!-- TOP COMMAND BAR -->
+  <header class="topbar">
+    <div class="topbar-group">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>dsh</span>
+      </div>
+
+      <span class="mockup-pill">STATIC MOCKUP · SAMPLE DATA</span>
+
+      <div class="status-chip" title="Daemon WebSocket Link">
+        <span class="dot dot-running"></span>
+        <span>LINK: <strong>CONNECTED</strong></span>
+        <span>· dshd 0.9.4 · 127.0.0.1:4190</span>
+      </div>
+
+      <div class="status-chip" title="Active Repository and Branch">
+        <span>REPO: <strong>acme/dsh-core</strong></span>
+        <span>· BRANCH: <strong>feat/orbit-dispatch</strong></span>
+      </div>
+    </div>
+
+    <div class="topbar-group">
+      <div class="allowances" title="Active Route Seat & Budget Allowances">
+        <span class="allowances-label">ROUTES</span>
+        <span class="route-tag">ANTHROPIC <b>3/5</b></span>
+        <span class="route-tag warn">OPENAI <b>2/2</b></span>
+        <span class="route-tag">GOOGLE <b>1/2</b></span>
+        <span class="route-tag">SPEND <b>$1.42 / $10.00</b></span>
+      </div>
+
+      <button type="button" class="btn btn-kill-all" title="Terminate all active worker processes immediately">
+        KILL ALL
+      </button>
+    </div>
+  </header>
+
+  <!-- DARK ORBIT CANVAS -->
+  <main class="orbit-section">
+    <div class="orbit-watermark">
+      <span>ORBIT TOPOLOGY · 8 FIXED SEATS · 1 PILOT</span>
+      <span>[MOCKUP SNAPSHOT · 19:14:12 UTC]</span>
+    </div>
+
+    <div class="orbit-legend" aria-label="Seat status legend">
+      <span class="legend-item"><span class="dot dot-running"></span>3 RUNNING</span>
+      <span class="legend-item"><span class="dot dot-blocked"></span>1 BLOCKED</span>
+      <span class="legend-item"><span class="dot dot-evidence"></span>1 EVIDENCE-READY</span>
+      <span class="legend-item"><span class="dot dot-failed"></span>1 FAILED</span>
+      <span class="legend-item"><span class="dot dot-empty"></span>2 EMPTY</span>
+    </div>
+
+    <div class="orbit-stage">
+      <!-- Orbital Rings & Radial Tethers -->
+      <svg class="orbit-svg" viewBox="0 0 1200 720" preserveAspectRatio="none" aria-hidden="true">
+        <!-- Concentric orbital rings -->
+        <ellipse cx="600" cy="360" rx="515" ry="305" fill="none" stroke="#182438" stroke-width="1.2" stroke-dasharray="6 6" />
+        <ellipse cx="600" cy="360" rx="355" ry="215" fill="none" stroke="#142033" stroke-width="1" />
+        <ellipse cx="600" cy="360" rx="215" ry="130" fill="none" stroke="#1c2d47" stroke-width="1" />
+
+        <!-- Subtle crosshair -->
+        <line x1="60" y1="360" x2="1140" y2="360" stroke="#111b2b" stroke-width="1" />
+        <line x1="600" y1="30" x2="600" y2="690" stroke="#111b2b" stroke-width="1" />
+
+        <!-- Radial tethers from centre Pilot (600,360) to the 8 fixed seat centers -->
+        <!-- S01 Top-Left (Running) -->
+        <line x1="600" y1="360" x2="200" y2="120" stroke="#22d3a6" stroke-opacity="0.34" stroke-width="1.5" />
+        <!-- S02 Top-Centre (Running) -->
+        <line x1="600" y1="360" x2="600" y2="120" stroke="#22d3a6" stroke-opacity="0.34" stroke-width="1.5" />
+        <!-- S03 Top-Right (Blocked) -->
+        <line x1="600" y1="360" x2="1000" y2="120" stroke="#f59e0b" stroke-opacity="0.38" stroke-width="1.5" stroke-dasharray="5 4" />
+        <!-- S04 Mid-Right (Evidence-Ready) -->
+        <line x1="600" y1="360" x2="1000" y2="360" stroke="#38bdf8" stroke-opacity="0.40" stroke-width="1.5" />
+        <!-- S05 Bottom-Right (Failed) -->
+        <line x1="600" y1="360" x2="1000" y2="600" stroke="#f43f5e" stroke-opacity="0.42" stroke-width="1.5" stroke-dasharray="3 4" />
+        <!-- S06 Bottom-Centre (Running) -->
+        <line x1="600" y1="360" x2="600" y2="600" stroke="#22d3a6" stroke-opacity="0.34" stroke-width="1.5" />
+        <!-- S07 Bottom-Left (Empty) -->
+        <line x1="600" y1="360" x2="200" y2="600" stroke="#243248" stroke-opacity="0.55" stroke-width="1" stroke-dasharray="4 6" />
+        <!-- S08 Mid-Left (Empty) -->
+        <line x1="600" y1="360" x2="200" y2="360" stroke="#243248" stroke-opacity="0.55" stroke-width="1" stroke-dasharray="4 6" />
+      </svg>
+
+      <!-- 3x3 Orbital Grid: 8 Fixed Seats Surrounding Centre Pilot Node -->
+      <div class="orbit-grid">
+
+        <!-- SEAT 01: RUNNING -->
+        <article class="seat-card state-running">
+          <div class="seat-header">
+            <div class="seat-title">
+              <span class="seat-idx">S01</span>
+              <span>ARCHITECT</span>
+            </div>
+            <div class="seat-controls">
+              <span class="state-badge badge-running">RUNNING</span>
+              <button type="button" class="btn btn-kill-sm">KILL</button>
+            </div>
+          </div>
+          <div class="model-line" title="claude-opus-4-6-20260205">
+            <span class="model-tag">MODEL</span>
+            <span class="model-str">claude-opus-4-6-20260205</span>
+          </div>
+          <div class="meta-grid">
+            <span class="meta-k">TASK</span>
+            <span class="meta-v">TSK-401 · route-policy-contract</span>
+            <span class="meta-k">CTX/ALLOW</span>
+            <span class="meta-v">48.2k / 200k ctx · $0.44 / $2.00</span>
+            <span class="meta-k">HEARTBEAT</span>
+            <span class="meta-v">2s ago · pid 88412</span>
+            <span class="meta-k">TOOL</span>
+            <span class="meta-v val-tool" title='fs.read_file("src/router/policy.rs")'>fs.read_file("src/router/policy.rs")</span>
+          </div>
+        </article>
+
+        <!-- SEAT 02: RUNNING -->
+        <article class="seat-card state-running">
+          <div class="seat-header">
+            <div class="seat-title">
+              <span class="seat-idx">S02</span>
+              <span>IMPLEMENTER-A</span>
+            </div>
+            <div class="seat-controls">
+              <span class="state-badge badge-running">RUNNING</span>
+              <button type="button" class="btn btn-kill-sm">KILL</button>
+            </div>
+          </div>
+          <div class="model-line" title="claude-sonnet-4-6-20260217">
+            <span class="model-tag">MODEL</span>
+            <span class="model-str">claude-sonnet-4-6-20260217</span>
+          </div>
+          <div class="meta-grid">
+            <span class="meta-k">TASK</span>
+            <span class="meta-v">TSK-404 · orbit-seat-state-machine</span>
+            <span class="meta-k">CTX/ALLOW</span>
+            <span class="meta-v">61.9k / 200k ctx · $0.31 / $1.50</span>
+            <span class="meta-k">HEARTBEAT</span>
+            <span class="meta-v">1s ago · pid 88459</span>
+            <span class="meta-k">TOOL</span>
+            <span class="meta-v val-tool" title='shell.exec("cargo test --lib dispatch")'>shell.exec("cargo test --lib dispatch")</span>
+          </div>
+        </article>
+
+        <!-- SEAT 03: BLOCKED -->
+        <article class="seat-card state-blocked">
+          <div class="seat-header">
+            <div class="seat-title">
+              <span class="seat-idx">S03</span>
+              <span>IMPLEMENTER-B</span>
+            </div>
+            <div class="seat-controls">
+              <span class="state-badge badge-blocked">BLOCKED</span>
+            </div>
+          </div>
+          <div class="model-line" title="gpt-5.2-codex-2026-01-15">
+            <span class="model-tag">MODEL</span>
+            <span class="model-str">gpt-5.2-codex-2026-01-15</span>
+          </div>
+          <div class="meta-grid">
+            <span class="meta-k">TASK</span>
+            <span class="meta-v">TSK-405 · rebase-dispatch-branch</span>
+            <span class="meta-k">CTX/ALLOW</span>
+            <span class="meta-v">34.1k / 128k ctx · $0.26 / $1.50</span>
+            <span class="meta-k">HEARTBEAT</span>
+            <span class="meta-v val-warn">4s ago · awaiting PKT-881</span>
+            <span class="meta-k">TOOL</span>
+            <span class="meta-v val-warn" title='GATE: shell.exec("git push --force-with-lease")'>GATE: shell.exec("git push --force-with-lease")</span>
+          </div>
+        </article>
+
+        <!-- SEAT 08 (LEFT MIDDLE): EMPTY -->
+        <article class="seat-card state-empty">
+          <div class="seat-header">
+            <div class="seat-title">
+              <span class="seat-idx">S08</span>
+              <span>OPS / MIGRATIONS</span>
+            </div>
+            <div class="seat-controls">
+              <span class="state-badge badge-empty">EMPTY</span>
+            </div>
+          </div>
+          <div class="model-line" title="gpt-5.2-codex-2026-01-15">
+            <span class="model-tag">DESIGNATED</span>
+            <span class="model-str">gpt-5.2-codex-2026-01-15</span>
+          </div>
+          <div class="meta-grid">
+            <span class="meta-k">TASK</span>
+            <span class="meta-v">—</span>
+            <span class="meta-k">CTX/ALLOW</span>
+            <span class="meta-v">0 / 128k ctx · $0.00 / $1.50</span>
+            <span class="meta-k">HEARTBEAT</span>
+            <span class="meta-v">—</span>
+            <span class="meta-k">TOOL</span>
+            <span class="meta-v">—</span>
+          </div>
+          <div class="empty-banner">EMPTY SEAT · NO ACTIVE WORKER</div>
+        </article>
+
+        <!-- CENTRE PILOT NODE -->
+        <section class="pilot-node" aria-label="Centre Pilot Node">
+          <div class="pilot-header">
+            <div class="pilot-title">
+              <span class="pilot-core-dot" aria-hidden="true"></span>
+              <span>PILOT NODE · DISPATCH</span>
+            </div>
+            <span class="state-badge" style="color:#bfdbfe;background:rgba(96,165,250,0.14);border-color:rgba(96,165,250,0.45);">READY</span>
+          </div>
+
+          <div class="pilot-meta">
+            <span>MODEL: <strong style="color:#e6edf7;">claude-opus-4-6-20260205</strong></span>
+            <span>OPEN SEATS: <strong style="color:#e6edf7;">S07, S08</strong></span>
+          </div>
+
+          <textarea
+            class="pilot-input"
+            aria-label="Pilot dispatch prompt"
+            spellcheck="false">Assign S07 (REVIEWER) to audit the packet-gating middleware diff after EVD-312 merges, and verify no workspace writes bypass execution approval.</textarea>
+
+          <div class="pilot-footer">
+            <span class="pilot-route-info">TARGET: <span>AUTO / S07</span> · GATE: <span>STRICT</span></span>
+            <button type="button" class="btn btn-dispatch">DISPATCH</button>
+          </div>
+        </section>
+
+        <!-- SEAT 04 (RIGHT MIDDLE): EVIDENCE-READY -->
+        <article class="seat-card state-evidence">
+          <div class="seat-header">
+            <div class="seat-title">
+              <span class="seat-idx">S04</span>
+              <span>VERIFIER / QA</span>
+            </div>
+            <div class="seat-controls">
+              <span class="state-badge badge-evidence">EVIDENCE-READY</span>
+            </div>
+          </div>
+          <div class="model-line" title="claude-sonnet-4-6-20260217">
+            <span class="model-tag">MODEL</span>
+            <span class="model-str">claude-sonnet-4-6-20260217</span>
+          </div>
+          <div class="meta-grid">
+            <span class="meta-k">TASK</span>
+            <span class="meta-v">TSK-398 · verify-ws-heartbeat</span>
+            <span class="meta-k">CTX/ALLOW</span>
+            <span class="meta-v">72.4k / 200k ctx · $0.29 / $1.00</span>
+            <span class="meta-k">HEARTBEAT</span>
+            <span class="meta-v val-info">14s ago · staged EVD-312</span>
+            <span class="meta-k">TOOL</span>
+            <span class="meta-v val-info" title='artifact.seal("evd-312-diff.patch")'>artifact.seal("evd-312-diff.patch")</span>
+          </div>
+        </article>
+
+        <!-- SEAT 07 (BOTTOM LEFT): EMPTY -->
+        <article class="seat-card state-empty">
+          <div class="seat-header">
+            <div class="seat-title">
+              <span class="seat-idx">S07</span>
+              <span>REVIEWER</span>
+            </div>
+            <div class="seat-controls">
+              <span class="state-badge badge-empty">EMPTY</span>
+            </div>
+          </div>
+          <div class="model-line" title="claude-sonnet-4-6-20260217">
+            <span class="model-tag">DESIGNATED</span>
+            <span class="model-str">claude-sonnet-4-6-20260217</span>
+          </div>
+          <div class="meta-grid">
+            <span class="meta-k">TASK</span>
+            <span class="meta-v">—</span>
+            <span class="meta-k">CTX/ALLOW</span>
+            <span class="meta-v">0 / 200k ctx · $0.00 / $1.00</span>
+            <span class="meta-k">HEARTBEAT</span>
+            <span class="meta-v">—</span>
+            <span class="meta-k">TOOL</span>
+            <span class="meta-v">—</span>
+          </div>
+          <div class="empty-banner">EMPTY SEAT · NO ACTIVE WORKER</div>
+        </article>
+
+        <!-- SEAT 06 (BOTTOM CENTRE): RUNNING -->
+        <article class="seat-card state-running">
+          <div class="seat-header">
+            <div class="seat-title">
+              <span class="seat-idx">S06</span>
+              <span>RESEARCHER</span>
+            </div>
+            <div class="seat-controls">
+              <span class="state-badge badge-running">RUNNING</span>
+              <button type="button" class="btn btn-kill-sm">KILL</button>
+            </div>
+          </div>
+          <div class="model-line" title="gemini-2.5-pro-preview-05-06">
+            <span class="model-tag">MODEL</span>
+            <span class="model-str">gemini-2.5-pro-preview-05-06</span>
+          </div>
+          <div class="meta-grid">
+            <span class="meta-k">TASK</span>
+            <span class="meta-v">TSK-407 · tokio-watch-backpressure</span>
+            <span class="meta-k">CTX/ALLOW</span>
+            <span class="meta-v">84.6k / 1000k ctx · $0.00 / $1.00</span>
+            <span class="meta-k">HEARTBEAT</span>
+            <span class="meta-v">3s ago · pid 88501</span>
+            <span class="meta-k">TOOL</span>
+            <span class="meta-v val-tool" title='docs.grep("tokio::sync::watch::Receiver")'>docs.grep("tokio::sync::watch::Receiver")</span>
+          </div>
+        </article>
+
+        <!-- SEAT 05 (BOTTOM RIGHT): FAILED -->
+        <article class="seat-card state-failed">
+          <div class="seat-header">
+            <div class="seat-title">
+              <span class="seat-idx">S05</span>
+              <span>SECURITY AUDIT</span>
+            </div>
+            <div class="seat-controls">
+              <span class="state-badge badge-failed">FAILED</span>
+            </div>
+          </div>
+          <div class="model-line" title="o3-mini-high-2025-01-31">
+            <span class="model-tag">MODEL</span>
+            <span class="model-str">o3-mini-high-2025-01-31</span>
+          </div>
+          <div class="meta-grid">
+            <span class="meta-k">TASK</span>
+            <span class="meta-v">TSK-399 · sandbox-syscall-audit</span>
+            <span class="meta-k">CTX/ALLOW</span>
+            <span class="meta-v">19.0k / 128k ctx · $0.12 / $1.00</span>
+            <span class="meta-k">HEARTBEAT</span>
+            <span class="meta-v val-err">DEAD · exit 137 (41s ago)</span>
+            <span class="meta-k">TOOL</span>
+            <span class="meta-v val-err" title="ERR: openai route quota exhausted (HTTP 429)">ERR: openai route quota exhausted (429)</span>
+          </div>
+        </article>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- BOTTOM EVIDENCE & APPROVAL DOCK -->
+  <section class="dock" aria-label="Evidence and Approval Dock">
+    <div class="dock-header">
+      <div class="dock-title">EVIDENCE &amp; APPROVAL DOCK · OPERATOR GATES [MOCKUP]</div>
+      <div class="dock-counts">
+        <span>PENDING EXECUTION: <strong>1</strong></span>
+        <span>EVIDENCE READY: <strong>1</strong></span>
+      </div>
+    </div>
+
+    <div class="dock-grid">
+
+      <!-- Pending Execution Packet -->
+      <article class="packet-card packet-exec">
+        <div class="packet-top">
+          <div class="packet-id">
+            <span class="state-badge badge-blocked">EXECUTION PACKET</span>
+            <span>PKT-881</span>
+          </div>
+          <span class="packet-origin">S03 · IMPLEMENTER-B · TSK-405 · 19:13:42 UTC</span>
+        </div>
+
+        <div class="packet-body">
+          <div class="packet-cmd">$ git push --force-with-lease origin feat/orbit-dispatch</div>
+          <div class="packet-submeta">
+            <span>POLICY: DESTRUCTIVE_REMOTE_WRITE</span>
+            <span>CWD: /srv/worktrees/tsk-405</span>
+            <span>RISK: HIGH</span>
+          </div>
+        </div>
+
+        <div class="packet-actions">
+          <span class="packet-hash">sha256: 9f4c82d1...2a1b</span>
+          <div class="btn-row">
+            <button type="button" class="btn btn-approve">APPROVE</button>
+            <button type="button" class="btn btn-kill-all" style="padding:6px 12px;">KILL</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- Evidence Packet -->
+      <article class="packet-card packet-evd">
+        <div class="packet-top">
+          <div class="packet-id">
+            <span class="state-badge badge-evidence">EVIDENCE PACKET</span>
+            <span>EVD-312</span>
+          </div>
+          <span class="packet-origin">S04 · VERIFIER / QA · TSK-398 · 19:14:01 UTC</span>
+        </div>
+
+        <div class="packet-body">
+          <div class="packet-evidence-lines">
+            <span>DIFF: +142 / -38 (4 files)</span>
+            <span>TESTS: 48 passed, 0 failed</span>
+            <span>CLIPPY: 0 warnings</span>
+          </div>
+          <div class="packet-submeta">
+            <span>CANDIDATE: 7c1e90a</span>
+            <span>ARTIFACT: evd-312-diff.patch</span>
+            <span>TARGET: feat/orbit-dispatch</span>
+          </div>
+        </div>
+
+        <div class="packet-actions">
+          <span class="packet-hash">sha256: 3b81c409...e90d</span>
+          <div class="btn-row">
+            <button type="button" class="btn btn-merge">MERGE &amp; CLOSE</button>
+            <button type="button" class="btn btn-reject">REJECT</button>
+          </div>
+        </div>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- RIGHT READ-ONLY SLACK FEED PANEL (NO INPUT BOX) -->
+  <aside class="slack-panel" aria-label="Read-only Slack Feed">
+    <div class="slack-header">
+      <div class="slack-title-row">
+        <span class="slack-channel">#dsh-ops-feed</span>
+        <span class="readonly-pill">READ-ONLY</span>
+      </div>
+      <div class="slack-meta">
+        <span>SLACK MIRROR · acme-eng</span>
+        <span>SYNC 19:14:12 UTC</span>
+      </div>
+    </div>
+
+    <div class="slack-feed">
+
+      <div class="slack-msg">
+        <div class="msg-head">
+          <span class="msg-author">dsh-relay <span class="bot-tag">APP</span></span>
+          <span class="msg-time">19:14:01</span>
+        </div>
+        <div class="msg-body">
+          <code>S04 · VERIFIER / QA</code> sealed evidence packet <code>EVD-312</code> for <code>TSK-398</code>.
+          <div class="msg-callout c-evd">EVD-312 READY · +142/-38 · 48/48 tests passed · awaiting Merge &amp; Close</div>
+        </div>
+      </div>
+
+      <div class="slack-msg">
+        <div class="msg-head">
+          <span class="msg-author">dsh-relay <span class="bot-tag">APP</span></span>
+          <span class="msg-time">19:13:42</span>
+        </div>
+        <div class="msg-body">
+          <code>S03 · IMPLEMENTER-B</code> paused at execution gate <code>PKT-881</code>.
+          <div class="msg-callout c-warn">BLOCKED · git push --force-with-lease origin feat/orbit-dispatch</div>
+        </div>
+      </div>
+
+      <div class="slack-msg">
+        <div class="msg-head">
+          <span class="msg-author">m.byrne</span>
+          <span class="msg-time">19:13:35</span>
+        </div>
+        <div class="msg-body">
+          Hold off on approving <code>PKT-881</code> until <code>EVD-312</code> lands on <code>feat/orbit-dispatch</code> so we do not clobber the heartbeat fix.
+        </div>
+      </div>
+
+      <div class="slack-msg">
+        <div class="msg-head">
+          <span class="msg-author">dsh-relay <span class="bot-tag">APP</span></span>
+          <span class="msg-time">19:13:31</span>
+        </div>
+        <div class="msg-body">
+          <code>S05 · SECURITY AUDIT</code> terminated abnormally on <code>TSK-399</code>.
+          <div class="msg-callout c-err">FAILED · exit 137 · o3-mini-high-2025-01-31 returned HTTP 429 (OPENAI 2/2)</div>
+        </div>
+      </div>
+
+      <div class="slack-msg">
+        <div class="msg-head">
+          <span class="msg-author">s.oconnor</span>
+          <span class="msg-time">19:11:08</span>
+        </div>
+        <div class="msg-body">
+          OpenAI route cap is intentionally locked at <code>2/2</code> for this window. Re-dispatch <code>TSK-399</code> to an Anthropic seat if needed, or leave <code>S05</code> failed until quota resets at 20:00 UTC.
+        </div>
+      </div>
+
+      <div class="slack-msg">
+        <div class="msg-head">
+          <span class="msg-author">dsh-relay <span class="bot-tag">APP</span></span>
+          <span class="msg-time">19:08:54</span>
+        </div>
+        <div class="msg-body">
+          Pilot dispatched <code>TSK-404</code> to <code>S02</code> and <code>TSK-407</code> to <code>S06</code>. Seats <code>S07</code> and <code>S08</code> remain <code>EMPTY</code>.
+        </div>
+      </div>
+
+      <div class="slack-msg">
+        <div class="msg-head">
+          <span class="msg-author">m.byrne</span>
+          <span class="msg-time">19:05:19</span>
+        </div>
+        <div class="msg-body">
+          Started orbit session on <code>acme/dsh-core</code> (<code>feat/orbit-dispatch</code>). Spend ceiling set to <code>$10.00</code>.
+        </div>
+      </div>
+
+    </div>
+
+    <div class="slack-footer">
+      <span>READ-ONLY · NO INPUT</span>
+      <span>MOCKUP FEED</span>
+    </div>
+  </aside>
+
+</div>
+
+</body>
+</html>
