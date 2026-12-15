@@ -1232,9 +1232,25 @@
     .dock-identity { flex: 0 0 210px; }
     .dock-actions { flex: 0 0 205px; }
   }
+
+  /* PILOT-GATED EDGE PANELS: hidden on load, revealed only after clicking the Pilot sun */
+  body.panels-hidden .slack-panel,
+  body.panels-hidden .evidence-dock {
+    display: none !important;
+  }
+
+  .slack-panel.panel-reveal,
+  .evidence-dock.panel-reveal {
+    animation: panelPopIn 0.28s ease-out;
+  }
+
+  @keyframes panelPopIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
 </style>
 </head>
-<body>
+<body class="panels-hidden">
 <div class="app-shell">
 
   <!-- MOCKUP BANNER -->
@@ -2428,11 +2444,22 @@
     });
   });
 
-  pilotSun.addEventListener("click", () => selectTarget("pilot-sun"));
+  function revealEdgePanels() {
+    if (!document.body.classList.contains("panels-hidden")) return;
+    document.body.classList.remove("panels-hidden");
+    document.querySelector(".slack-panel")?.classList.add("panel-reveal");
+    document.querySelector(".evidence-dock")?.classList.add("panel-reveal");
+  }
+
+  pilotSun.addEventListener("click", () => {
+    selectTarget("pilot-sun");
+    revealEdgePanels();
+  });
   pilotSun.addEventListener("keydown", (e) => {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       selectTarget("pilot-sun");
+      revealEdgePanels();
     }
   });
 
