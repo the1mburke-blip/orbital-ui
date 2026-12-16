@@ -20,7 +20,7 @@
 #evidencePanel.hidden{transform:translateY(14px)}
 #hint{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:3;color:#cbd5e1;background:rgba(8,13,28,.82);border:1px solid #334155;border-radius:999px;padding:9px 14px;font-size:12px;white-space:nowrap;pointer-events:none}
 ul{margin:0;padding-left:18px}
-@media(max-width:700px){#agentsPanel{top:auto;bottom:76px}#evidencePanel{bottom:76px}#infoPanel{width:calc(100vw - 24px)}}
+@media(max-width:700px){#infoPanel{width:calc(100vw - 24px)}#agentsPanel{top:150px;right:12px;width:min(300px,calc(100vw - 24px))}#evidencePanel{bottom:12px;max-height:24vh}}
 </style></head><body>
 <div id="sky"></div>
 <button id="pilot" aria-label="Pilot. Tap to toggle panels">PILOT<small id="pilotStatus">connecting</small><small id="pilotPrompt"></small><small>tap for panels</small></button>
