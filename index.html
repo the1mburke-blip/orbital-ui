@@ -1233,7 +1233,7 @@
     .dock-actions { flex: 0 0 205px; }
   }
 </style>
-<style>@media(max-width:700px){.slack-panel,aside{display:none!important}.pilot-form{font-size:12px}header{overflow:hidden}.evidence-dock{max-height:28vh;overflow:auto}}</style></head>
+<style>@media(max-width:700px){.slack-panel,aside{display:none!important}.pilot-form{font-size:12px}header{overflow:hidden}.evidence-dock{max-height:28vh;overflow:auto}}</style><style>@media(max-width:700px){.topology,.mockup-banner span:nth-child(2){display:none}.planet-label{transform:scale(.82)}.executor-body{max-width:110px}}</style></head>
 <body>
 <div class="app-shell">
 
@@ -1241,7 +1241,7 @@
   <div class="mockup-banner" role="banner">
     <div class="mockup-banner-left">
       <span class="mockup-pill">LIVE</span>
-      <span>ORBITAL ORCHESTRATION UI — SYNTHETIC AGENT TELEMETRY &amp; SIMULATED EVIDENCE GATES (NO LIVE EXECUTION)</span>
+      <span>ORBITAL ORCHESTRATION UI — LIVE AGENT TELEMETRY &amp; LIVE EVIDENCE GATES </span>
     </div>
     <div class="mockup-banner-right">
       <span>TOPOLOGY: 1 PILOT SUN · 8 CONCENTRIC EXECUTORS</span>
@@ -2496,7 +2496,10 @@
      body.title=a.id+' — '+(a.task||'');
     }
    });
-   const feed=document.getElementById('slackFeed');
+   const di=document.getElementById('dockIdentity'); if(di)di.textContent=agents.length?agents[0].id+' · '+(agents[0].role||'')+' / '+(agents[0].model||'')+' / '+(agents[0].state||''):'No agent selected';
+   const da=document.getElementById('dockActions'); if(da)da.innerHTML='';
+   const at=document.getElementById('attentionStrip'); if(at)at.textContent=agents.length+' live · '+(8-agents.length)+' empty seats';
+const feed=document.getElementById('slackFeed');
    if(feed)feed.innerHTML=agents.length?agents.map(a=>'<div class="slack-msg"><b>'+a.id+'</b> '+(a.role||'')+' / '+(a.model||'')+' / '+(a.state||'')+'<br>'+(a.task||'')+'</div>').join(''):'<div class="slack-msg">No agents reporting. Empty seats remain empty; no fake occupancy.</div>';
    const count=document.getElementById('slackMsgCount'); if(count)count.textContent=agents.length+' live agents';
    bodies.forEach((body,i)=>{if(i>=agents.length){const label=body.querySelector('.planet-label');const orb=body.querySelector('.planet-orb');body.dataset.state='empty';if(orb)orb.textContent='--';if(label)label.innerHTML='<div class="planet-role"><span>empty seat</span></div><div class="planet-meta"><span class="planet-model">no agent</span><span class="state-tag empty">empty</span></div>';}});
