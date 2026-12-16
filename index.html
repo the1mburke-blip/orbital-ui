@@ -1,61 +1,98 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Orbital UI — Live Relay</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#050811;color:#e2e8f0;font-family:system-ui,sans-serif;overflow:hidden}
-#sky{position:fixed;inset:0;background:radial-gradient(circle at 50% 50%,#16213f 0,#050811 62%)}
-.ring{position:absolute;left:50%;top:50%;border:1px solid rgba(148,163,184,.25);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
-#pilot{cursor:pointer;position:fixed;left:50%;top:50%;width:120px;height:120px;margin:-60px;border-radius:50%;background:radial-gradient(circle,#fef08a,#f59e0b 65%,#92400e);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#451a03;font-weight:800;box-shadow:0 0 70px #f59e0b88;text-align:center;padding:10px;z-index:5;border:0}
-#pilot small{font-weight:600;font-size:11px}
-.planet{cursor:pointer;position:absolute;width:74px;height:74px;margin:-37px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#bae6fd,#0284c7 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:11px;font-weight:700;padding:6px;box-shadow:0 0 28px #38bdf866;z-index:4;border:0;color:#fff}
-.planet small{font-weight:500;opacity:.9}
-#hud{position:fixed;left:14px;top:14px;background:#0a0f1ddd;border:1px solid #334155;border-radius:14px;padding:14px;max-width:min(420px,calc(100vw - 28px));z-index:6}
-#hud h1{font-size:18px;margin:0 0 6px}#status{color:#cbd5e1;font-size:13px;line-height:1.5;word-break:break-word}
-#empty{position:fixed;left:50%;bottom:8vh;transform:translateX(-50%);color:#94a3b8;background:#0a0f1dcc;padding:10px 16px;border-radius:999px;border:1px solid #334155;pointer-events:none;z-index:3}
+*{box-sizing:border-box}body{margin:0;background:#04060f;color:#e2e8f0;font-family:system-ui,sans-serif;overflow:hidden}
+#sky{position:fixed;inset:0;background:radial-gradient(circle at 50% 52%,#1b2a52 0,#04060f 64%)}
+.star{position:absolute;width:2px;height:2px;border-radius:50%;background:#cbd5e1;opacity:.55}
+.ring{position:absolute;left:50%;top:52%;border:1px solid rgba(148,163,184,.28);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+#pilot{cursor:pointer;position:fixed;left:50%;top:52%;width:128px;height:128px;margin:-64px;border-radius:50%;background:radial-gradient(circle,#fef9c3,#fbbf24 58%,#b45309);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#451a03;font-weight:900;box-shadow:0 0 90px #f59e0baa;text-align:center;padding:12px;z-index:5;border:0;font-size:17px}
+#pilot small{font-weight:650;font-size:11px;line-height:1.25}
+.planet,.seat{cursor:pointer;position:absolute;width:78px;height:78px;margin:-39px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:11px;font-weight:800;padding:7px;z-index:4;border:0;color:#fff}
+.planet{background:radial-gradient(circle at 35% 30%,#e0f2fe,#0284c7 72%);box-shadow:0 0 34px #38bdf888}
+.seat{background:rgba(15,23,42,.55);border:1px dashed rgba(148,163,184,.55);color:#94a3b8;box-shadow:none}
+.planet small,.seat small{font-weight:550;opacity:.92;line-height:1.2}
+.panel{position:fixed;z-index:8;background:rgba(8,13,28,.94);border:1px solid #334155;border-radius:16px;padding:14px;box-shadow:0 18px 50px #000a;transition:transform .35s,opacity .35s}
+.panel h2{font-size:15px;margin:0 0 8px}.panel p,.panel li{font-size:13px;line-height:1.5;color:#cbd5e1}
+#infoPanel{left:12px;top:12px;width:min(340px,calc(100vw - 24px))}
+#agentsPanel{right:12px;top:12px;width:min(300px,calc(100vw - 24px))}
+#evidencePanel{left:12px;right:12px;bottom:12px;max-height:32vh;overflow:auto}
+.hidden{opacity:0;pointer-events:none;transform:translateY(-14px)}
+#evidencePanel.hidden{transform:translateY(14px)}
+#hint{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:3;color:#cbd5e1;background:rgba(8,13,28,.82);border:1px solid #334155;border-radius:999px;padding:9px 14px;font-size:12px;white-space:nowrap;pointer-events:none}
+ul{margin:0;padding-left:18px}
+@media(max-width:700px){#agentsPanel{top:auto;bottom:76px}#evidencePanel{bottom:76px}#infoPanel{width:calc(100vw - 24px)}}
 </style></head><body>
 <div id="sky"></div>
-<button id="pilot" title="Tap pilot to toggle panel">PILOT<small id="pilotStatus">connecting</small><small id="pilotPrompt"></small></button>
-<div id="hud" style="display:none"><h1>🏹 Orbital UI — Live</h1><div id="status">Connecting to relay…</div></div>
-<div id="empty">No agents reporting — pilot only</div>
+<button id="pilot" aria-label="Pilot. Tap to toggle panels">PILOT<small id="pilotStatus">connecting</small><small id="pilotPrompt"></small><small>tap for panels</small></button>
+
+<section id="infoPanel" class="panel hidden"><h2>🏹 Orbital UI — Live</h2><p id="systemInfo">Connecting to relay…</p></section>
+<section id="agentsPanel" class="panel hidden"><h2>Agents reporting</h2><ul id="agentList"><li>None</li></ul></section>
+<section id="evidencePanel" class="panel hidden"><h2>Evidence</h2><p id="evidence">Tap a planet for agent detail. Tap pilot to hide/show panels.</p></section>
+<div id="hint">Tap pilot for panels · tap a planet for detail</div>
+
 <script>
 const FEED="https://script.google.com/macros/s/AKfycby5iCpsxUQ_0bZ-GYm_9Y6oTIreWLiLH-3qkyj-YIogmVgDSFTmBNUlyd5A2Mhw2pl26A/exec";
-const sky=document.getElementById('sky'),hud=document.getElementById('hud'),statusEl=document.getElementById('status'),emptyEl=document.getElementById('empty');
-let agents=[],pilot={},ts='',version='',infoLockUntil=0;
-document.getElementById('pilot').addEventListener('click',()=>{
- hud.style.display=hud.style.display==='none'?'block':'none';
- if(hud.style.display==='block'){infoLockUntil=0;renderStatus();}
-});
-function renderStatus(){
- if(Date.now()<infoLockUntil)return;
- statusEl.textContent='Pilot '+(pilot.status||'unknown')+' · '+(pilot.lastPrompt||'')+' · relay '+version+' · updated '+ts+' · agents '+agents.length+(agents.length?(' · '+agents.map(a=>a.id+': '+(a.task||a.state||'')).join(' | ')):'');
+const SEATS=["Claude","Grok","Muse","Gemini","Hybrid","ChatGPT","Codex","Hermes"];
+const sky=document.getElementById('sky');
+const panels=[...document.querySelectorAll('.panel')];
+let agents=[],pilot={},ts='',version='',panelsOn=false,selected=null;
+for(let i=0;i<90;i++){const s=document.createElement('div');s.className='star';s.style.left=Math.random()*100+'%';s.style.top=Math.random()*100+'%';sky.appendChild(s)}
+const rings=document.createElement('div');sky.appendChild(rings);
+const bodies=document.createElement('div');sky.appendChild(bodies);
+function setPanels(on){
+ panelsOn=on;
+ panels.forEach(p=>p.classList.toggle('hidden',!on));
+ document.getElementById('hint').style.display=on?'none':'block';
+}
+document.getElementById('pilot').addEventListener('click',()=>setPanels(!panelsOn));
+function renderPanels(){
+ document.getElementById('systemInfo').textContent=
+  'Pilot '+(pilot.status||'unknown')+' · '+(pilot.lastPrompt||'')+' · relay '+version+' · updated '+ts+' · agents '+agents.length;
+ document.getElementById('agentList').innerHTML=agents.length
+  ? agents.map(a=>'<li><b>'+a.id+'</b> — '+(a.role||'')+' / '+(a.model||'')+' / '+(a.state||'')+'<br>'+(a.task||'')+'</li>').join('')
+  : '<li>None reporting. Empty seats are shown as ghost bodies; no fake agents.</li>';
+ if(selected){
+  const a=agents.find(x=>x.id===selected);
+  document.getElementById('evidence').textContent=a
+   ? a.id+' · role '+(a.role||'')+' · model '+(a.model||'')+' · state '+(a.state||'')+' · task: '+(a.task||'')+' · heartbeat '+(a.heartbeatAt||'')
+   : selected+' is no longer reporting.';
+ }
 }
 function draw(){
- sky.innerHTML='';
- [220,340,460].forEach(d=>{const r=document.createElement('div');r.className='ring';r.style.width=r.style.height=d+'px';sky.appendChild(r)});
+ rings.innerHTML='';bodies.innerHTML='';
+ const base=Math.min(innerWidth,innerHeight);
+ [0.34,0.52,0.70].forEach(f=>{const r=document.createElement('div');r.className='ring';const d=base*f;r.style.width=r.style.height=d+'px';rings.appendChild(r)});
  document.getElementById('pilotStatus').textContent=pilot.status||'unknown';
  document.getElementById('pilotPrompt').textContent=pilot.lastPrompt||'';
- const cx=innerWidth/2,cy=innerHeight/2,t=Date.now()/9000;
+ const cx=innerWidth/2,cy=innerHeight*0.52,t=Date.now()/7000;
+ const occupied=new Set(agents.map(a=>(a.role||'').toLowerCase()));
+ SEATS.forEach((name,i)=>{
+  if(occupied.has(name.toLowerCase()))return;
+  const radius=base*(0.17+(i%3)*0.09),ang=t*0.45+i*(Math.PI*2/SEATS.length);
+  const el=document.createElement('button');el.className='seat';
+  el.style.left=(cx+Math.cos(ang)*radius)+'px';el.style.top=(cy+Math.sin(ang)*radius)+'px';
+  el.innerHTML=name+'<small>empty seat</small>';
+  el.addEventListener('click',()=>{selected=name;setPanels(true);
+   document.getElementById('evidence').textContent=name+' seat is empty. No agent is reporting in this seat; the UI does not fake occupancy.';});
+  bodies.appendChild(el);
+ });
  agents.forEach((a,i)=>{
-  const radius=110+(i%3)*60,ang=t*(1+(i%3)*.35)+i*(Math.PI*2/Math.max(agents.length,1));
+  const radius=base*(0.17+(i%3)*0.09),ang=t*(1+(i%3)*0.3)+i*1.7;
   const el=document.createElement('button');el.className='planet';
   el.style.left=(cx+Math.cos(ang)*radius)+'px';el.style.top=(cy+Math.sin(ang)*radius)+'px';
   el.innerHTML=(a.role||a.id||'agent')+'<small>'+(a.model||'')+'</small><small>'+(a.state||'')+'</small>';
-  el.title=(a.id||'')+' — '+(a.task||'');
-  el.addEventListener('click',()=>{
-   hud.style.display='block';infoLockUntil=Date.now()+15000;
-   statusEl.textContent=a.id+' · role '+(a.role||'')+' · model '+(a.model||'')+' · state '+(a.state||'')+' — task: '+(a.task||'');
-  });
-  sky.appendChild(el);
+  el.addEventListener('click',()=>{selected=a.id;setPanels(true);renderPanels();});
+  bodies.appendChild(el);
  });
- emptyEl.style.display=agents.length?'none':'block';
- renderStatus();
+ renderPanels();
 }
 async function poll(){
  try{
   const r=await fetch(FEED+'?t='+Date.now(),{cache:'no-store'});
   const d=await r.json();
   agents=Array.isArray(d.agents)?d.agents:[];pilot=d.pilot||{};ts=d.timestamp||'';version=d.relayVersion||'';
- }catch(e){statusEl.textContent='Relay fetch failed: '+e.message}
+ }catch(e){document.getElementById('systemInfo').textContent='Relay fetch failed: '+e.message}
  draw();
 }
-poll();setInterval(poll,3000);setInterval(draw,1000);addEventListener('resize',draw);
+setPanels(false);poll();setInterval(poll,3000);setInterval(draw,1000);addEventListener('resize',draw);
 </script></body></html>
