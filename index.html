@@ -3,36 +3,51 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#050811;color:#e2e8f0;font-family:system-ui,sans-serif;overflow:hidden}
 #sky{position:fixed;inset:0;background:radial-gradient(circle at 50% 50%,#16213f 0,#050811 62%)}
-.ring{position:absolute;left:50%;top:50%;border:1px solid rgba(148,163,184,.25);border-radius:50%;transform:translate(-50%,-50%)}
-#pilot{cursor:pointer;position:absolute;left:50%;top:50%;width:120px;height:120px;margin:-60px;border-radius:50%;background:radial-gradient(circle,#fef08a,#f59e0b 65%,#92400e);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#451a03;font-weight:800;box-shadow:0 0 70px #f59e0b88;text-align:center;padding:10px}
+.ring{position:absolute;left:50%;top:50%;border:1px solid rgba(148,163,184,.25);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+#pilot{cursor:pointer;position:fixed;left:50%;top:50%;width:120px;height:120px;margin:-60px;border-radius:50%;background:radial-gradient(circle,#fef08a,#f59e0b 65%,#92400e);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#451a03;font-weight:800;box-shadow:0 0 70px #f59e0b88;text-align:center;padding:10px;z-index:5;border:0}
 #pilot small{font-weight:600;font-size:11px}
-.planet{position:absolute;width:74px;height:74px;margin:-37px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#bae6fd,#0284c7 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:11px;font-weight:700;padding:6px;box-shadow:0 0 28px #38bdf866;transition:left 1s,top 1s}
+.planet{cursor:pointer;position:absolute;width:74px;height:74px;margin:-37px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#bae6fd,#0284c7 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:11px;font-weight:700;padding:6px;box-shadow:0 0 28px #38bdf866;z-index:4;border:0;color:#fff}
 .planet small{font-weight:500;opacity:.9}
-#hud{position:fixed;left:14px;top:14px;background:#0a0f1ddd;border:1px solid #334155;border-radius:14px;padding:14px;max-width:min(420px,calc(100vw - 28px))}
-#hud h1{font-size:18px;margin:0 0 6px}#status{color:#94a3b8;font-size:13px;line-height:1.5;word-break:break-word}
-#empty{position:fixed;left:50%;bottom:8vh;transform:translateX(-50%);color:#94a3b8;background:#0a0f1dcc;padding:10px 16px;border-radius:999px;border:1px solid #334155}
+#hud{position:fixed;left:14px;top:14px;background:#0a0f1ddd;border:1px solid #334155;border-radius:14px;padding:14px;max-width:min(420px,calc(100vw - 28px));z-index:6}
+#hud h1{font-size:18px;margin:0 0 6px}#status{color:#cbd5e1;font-size:13px;line-height:1.5;word-break:break-word}
+#empty{position:fixed;left:50%;bottom:8vh;transform:translateX(-50%);color:#94a3b8;background:#0a0f1dcc;padding:10px 16px;border-radius:999px;border:1px solid #334155;pointer-events:none;z-index:3}
 </style></head><body>
 <div id="sky"></div>
-<div id="hud"><h1>🏹 Orbital UI — Live</h1><div id="status">Connecting to relay…</div></div>
+<button id="pilot" title="Tap pilot to toggle panel">PILOT<small id="pilotStatus">connecting</small><small id="pilotPrompt"></small></button>
+<div id="hud" style="display:none"><h1>🏹 Orbital UI — Live</h1><div id="status">Connecting to relay…</div></div>
 <div id="empty">No agents reporting — pilot only</div>
 <script>
 const FEED="https://script.google.com/macros/s/AKfycby5iCpsxUQ_0bZ-GYm_9Y6oTIreWLiLH-3qkyj-YIogmVgDSFTmBNUlyd5A2Mhw2pl26A/exec";
-const sky=document.getElementById('sky'),statusEl=document.getElementById('status'),emptyEl=document.getElementById('empty');
-let agents=[],pilot={},ts='',version='';
+const sky=document.getElementById('sky'),hud=document.getElementById('hud'),statusEl=document.getElementById('status'),emptyEl=document.getElementById('empty');
+let agents=[],pilot={},ts='',version='',infoLockUntil=0;
+document.getElementById('pilot').addEventListener('click',()=>{
+ hud.style.display=hud.style.display==='none'?'block':'none';
+ if(hud.style.display==='block'){infoLockUntil=0;renderStatus();}
+});
+function renderStatus(){
+ if(Date.now()<infoLockUntil)return;
+ statusEl.textContent='Pilot '+(pilot.status||'unknown')+' · '+(pilot.lastPrompt||'')+' · relay '+version+' · updated '+ts+' · agents '+agents.length+(agents.length?(' · '+agents.map(a=>a.id+': '+(a.task||a.state||'')).join(' | ')):'');
+}
 function draw(){
  sky.innerHTML='';
  [220,340,460].forEach(d=>{const r=document.createElement('div');r.className='ring';r.style.width=r.style.height=d+'px';sky.appendChild(r)});
- const p=document.createElement('div');p.id='pilot';p.title='Tap pilot to toggle panel';p.onclick=()=>{const h=document.getElementById('hud');h.style.display=h.style.display==='none'?'block':'none'};p.innerHTML='PILOT<small>'+(pilot.status||'unknown')+'</small><small>'+(pilot.lastPrompt||'')+'</small>';sky.appendChild(p);
+ document.getElementById('pilotStatus').textContent=pilot.status||'unknown';
+ document.getElementById('pilotPrompt').textContent=pilot.lastPrompt||'';
  const cx=innerWidth/2,cy=innerHeight/2,t=Date.now()/9000;
  agents.forEach((a,i)=>{
   const radius=110+(i%3)*60,ang=t*(1+(i%3)*.35)+i*(Math.PI*2/Math.max(agents.length,1));
-  const el=document.createElement('div');el.className='planet';
+  const el=document.createElement('button');el.className='planet';
   el.style.left=(cx+Math.cos(ang)*radius)+'px';el.style.top=(cy+Math.sin(ang)*radius)+'px';
   el.innerHTML=(a.role||a.id||'agent')+'<small>'+(a.model||'')+'</small><small>'+(a.state||'')+'</small>';
-  el.title=(a.id||'')+' — '+(a.task||'');sky.appendChild(el);
+  el.title=(a.id||'')+' — '+(a.task||'');
+  el.addEventListener('click',()=>{
+   hud.style.display='block';infoLockUntil=Date.now()+15000;
+   statusEl.textContent=a.id+' · role '+(a.role||'')+' · model '+(a.model||'')+' · state '+(a.state||'')+' — task: '+(a.task||'');
+  });
+  sky.appendChild(el);
  });
  emptyEl.style.display=agents.length?'none':'block';
- statusEl.textContent='Relay '+version+' · updated '+ts+' · agents '+agents.length+(agents.length?(' · '+agents.map(a=>a.id+': '+(a.task||a.state||'')).join(' | ')):'');
+ renderStatus();
 }
 async function poll(){
  try{
