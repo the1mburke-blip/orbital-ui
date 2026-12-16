@@ -1233,7 +1233,33 @@
     .dock-actions { flex: 0 0 205px; }
   }
 </style>
-<style>@media(max-width:700px){.slack-panel,aside{display:none!important}.pilot-form{font-size:12px}header{overflow:hidden}.evidence-dock{max-height:28vh;overflow:auto}}</style><style>@media(max-width:700px){.topology,.mockup-banner span:nth-child(2){display:none}.planet-label{transform:scale(.82)}.executor-body{max-width:110px}}</style></head>
+<style>@media(max-width:700px){.slack-panel,aside{display:none!important}.pilot-form{font-size:12px}header{overflow:hidden}.evidence-dock{max-height:28vh;overflow:auto}}</style><style>@media(max-width:700px){.topology,.mockup-banner span:nth-child(2){display:none}}</style>
+<style>
+  /* Centring (2026-12-16): panels OFF = display:none, so the stage takes the full screen and the system recentres. */
+  .app-shell.panels-off .mockup-banner,
+  .app-shell.panels-off .pilot-command-bar,
+  .app-shell.panels-off .slack-panel,
+  .app-shell.panels-off .evidence-dock,
+  .app-shell.panels-off .stage-hud-tl,
+  .app-shell.panels-off .stage-hud-tr { display: none !important; }
+  /* Readable labels that never pile: capped width, ellipsis; a tapped planet shows its full label on top. */
+  .planet-label { max-width: 168px; }
+  .planet-role span, .planet-model { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .planet-meta { min-width: 0; }
+  .planet-label.align-above { left: 50%; top: auto; bottom: calc(100% + 4px); transform: translateX(-50%); }
+  .planet-label.align-below { left: 50%; top: calc(100% + 4px); transform: translateX(-50%); }
+  .executor-body.selected { z-index: 30; }
+  .executor-body.selected .planet-label { max-width: none; }
+  .pilot-sun-tag { width: max-content; max-width: min(88vw, 420px); white-space: normal; text-align: center; line-height: 1.3;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; z-index: 25; }
+  @media (max-width: 700px) {
+    .planet-label { max-width: 104px; padding: 3px 5px; }
+    .planet-role { font-size: 9.5px; }
+    .planet-meta { font-size: 8px; }
+    .state-tag { font-size: 8px; padding: 0 3px; }
+    .stage-hud-bl { right: 14px; font-size: 9px; }
+  }
+</style></head>
 <body>
 <div class="app-shell">
 
@@ -1697,14 +1723,33 @@
   let radii = [];
 
   function computeRadii() {
+    // Centre = exact centre of the stage (same point as the CSS-centred Pilot sun).
     const rect = orbitalStage.getBoundingClientRect();
-    stageW = Math.max(360, rect.width);
-    stageH = Math.max(300, rect.height);
+    stageW = Math.max(1, rect.width);
+    stageH = Math.max(1, rect.height);
     centerX = stageW / 2;
     centerY = stageH / 2;
 
-    const minR = Math.max(66, Math.min(stageW, stageH) * 0.145);
-    const maxR = Math.max(minR + 84, Math.min(stageW * 0.36, stageH * 0.445));
+    // Keep every orbit clear of the visible HUD rows (top legend/buttons, bottom relay line).
+    const reserve = (sel, fromTop) => {
+      const el = orbitalStage.querySelector(sel);
+      if (!el || el.offsetParent === null) return 0;
+      const b = el.getBoundingClientRect();
+      return fromTop ? b.bottom - rect.top : rect.bottom - b.top;
+    };
+    const hudBottom = Math.max(reserve(".stage-hud-tl", true), reserve(".stage-hud-tr", true));
+    // Pilot caption sits top-centre of the stage (between the HUD corners on wide screens, under them on
+    // narrow ones), so no orbiting label ever crosses the pilot status.
+    const tagTop = stageW > 700 || hudBottom === 0 ? 12 : hudBottom + 6;
+    const sunHalf = pilotSun.offsetHeight / 2 || 41;
+    pilotSunTag.style.top = `${tagTop - (centerY - sunHalf)}px`;
+    const topReserve = Math.max(hudBottom, tagTop + pilotSunTag.offsetHeight + 4);
+    const vReserve = Math.max(topReserve, reserve(".stage-hud-bl", false), 8);
+    const orbHalf = 14;
+    const maxRy = stageH / 2 - vReserve - orbHalf - 4;
+    const maxRx = stageW / 2 - orbHalf - 6; // labels flip inward at the edges, so only the orb must fit
+    const minR = Math.max(60, sunHalf + 20 + orbHalf); // clear of the sun's halo rings
+    const maxR = Math.max(minR + 7 * 12, Math.min(maxRx, maxRy));
     const step = (maxR - minR) / (executors.length - 1);
     radii = executors.map((_, i) => minR + i * step);
   }
@@ -1814,11 +1859,47 @@
 
       wrap.style.left = `${x.toFixed(1)}px`;
       wrap.style.top = `${y.toFixed(1)}px`;
+    });
+    placeLabels();
+  }
 
-      // Fan labels outward away from the Sun so inner rings stay clear
-      const isLeftHalf = Math.cos(ex.angle) < 0;
-      label.classList.toggle("align-left", isLeftHalf);
-      label.classList.toggle("align-right", !isLeftHalf);
+  // Label placement: each label takes the first side (outward first, then away from the Sun) that stays
+  // on the stage and clear of the Sun, its caption, every planet and every label already placed.
+  const SIDES = ["align-left", "align-right", "align-above", "align-below"];
+  function placeLabels() {
+    const st = orbitalStage.getBoundingClientRect();
+    const box = (el, pad = 0) => { const b = el.getBoundingClientRect();
+      return { l: b.left - st.left - pad, t: b.top - st.top - pad, r: b.right - st.left + pad, b: b.bottom - st.top + pad }; };
+    const hit = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+    const sunR = (pilotSun.offsetWidth / 2 || 41) + 4; // the Sun is a disc: test distance, not its square box
+    const hitsSun = (b) => Math.hypot(Math.max(b.l - centerX, 0, centerX - b.r), Math.max(b.t - centerY, 0, centerY - b.b)) < sunR;
+    const blocked = [];
+    if (pilotSunTag.offsetParent !== null) blocked.push(box(pilotSunTag, 2));
+    executors.forEach((ex) => { const w = bodyElements.get(ex.id); if (w) blocked.push(box(w.querySelector(".planet-orb"), 2)); });
+    // Outer rings first: they have the least room.
+    [...executors].reverse().forEach((ex) => {
+      const label = labelElements.get(ex.id);
+      const orb = bodyElements.get(ex.id)?.querySelector(".planet-orb");
+      if (!label || !orb || ex._x == null) return;
+      const w = label.offsetWidth, h = label.offsetHeight, oh = orb.offsetWidth / 2, x = ex._x, y = ex._y;
+      const rect = {
+        "align-right": { l: x + oh + 9, t: y - h / 2 }, "align-left": { l: x - oh - 9 - w, t: y - h / 2 },
+        "align-above": { l: x - w / 2, t: y - oh - 4 - h }, "align-below": { l: x - w / 2, t: y + oh + 4 }
+      };
+      const out = Math.cos(ex.angle) < 0 ? "align-left" : "align-right";
+      const vert = y < centerY ? "align-above" : "align-below";
+      const order = [out, vert, ...SIDES.filter(s => s !== out && s !== vert)];
+      let best = order[0], bestScore = Infinity;
+      for (const s of order) {
+        const c = rect[s]; const b = { l: c.l, t: c.t, r: c.l + w, b: c.t + h };
+        let score = (b.l < 2 || b.t < 2 || b.r > stageW - 2 || b.b > stageH - 2) ? 100 : 0;
+        if (hitsSun(b)) score += 10;
+        blocked.forEach(o => { if (hit(b, o)) score += 10; });
+        if (score < bestScore) { best = s; bestScore = score; }
+        if (score === 0) break;
+      }
+      SIDES.forEach(c => label.classList.toggle(c, c === best));
+      const c = rect[best]; blocked.push({ l: c.l, t: c.t, r: c.l + w, b: c.t + h });
     });
   }
 
@@ -2463,6 +2544,19 @@
     renderSvgLayer();
   });
 
+  // Even spread: one shared angular speed, neighbouring rings 135° apart, so planets never bunch.
+  executors.forEach((ex, i) => {
+    ex.angle = 0.3 + ((i * 3) % executors.length) * (Math.PI * 2 / executors.length);
+    ex.speed = 0.02;
+  });
+
+  // Recentre whenever the stage changes size (window resize, panels on/off, dock height).
+  if (window.ResizeObserver) {
+    const ro = new ResizeObserver(() => { computeRadii(); positionExecutors(); renderSvgLayer(); });
+    ro.observe(orbitalStage);
+    ro.observe(pilotSunTag); // live pilot text can wrap to two lines
+  }
+
   // BOOTSTRAP
   computeRadii();
   mountExecutorNodes();
@@ -2483,9 +2577,10 @@
    const d=await (await fetch(FEED+'?t='+Date.now(),{cache:'no-store'})).json();
    const agents=Array.isArray(d.agents)?d.agents:[];
    const tag=document.getElementById('pilotSunTag');
-   if(tag)tag.textContent=(d.pilot?.status||'unknown')+' · '+(d.pilot?.lastPrompt||'');
+   const tagText=(d.pilot?.status||'unknown')+' · '+(d.pilot?.lastPrompt||'');
+   if(tag&&tag.textContent!==tagText){tag.textContent=tagText;window.dispatchEvent(new Event('resize'));}
    const readout=document.getElementById('orbitReadout');
-   if(readout)readout.textContent='LIVE RELAY '+(d.relayVersion||'')+' · agents '+agents.length+' · updated '+(d.timestamp||'');
+   if(readout)readout.textContent='UI centre-v1 · LIVE RELAY '+(d.relayVersion||'')+' · agents '+agents.length+' · updated '+(d.timestamp||'');
    const bodies=[...document.querySelectorAll('.executor-body')];
    bodies.forEach((body,i)=>{
     const a=agents[i]; const label=body.querySelector('.planet-label'); const orb=body.querySelector('.planet-orb');
@@ -2511,10 +2606,9 @@ const feed=document.getElementById('slackFeed');
  // Pilot tap toggles panels
  const sun=document.getElementById('pilotSun');
  if(sun)sun.addEventListener('click',()=>{
-  document.querySelectorAll('.slack-panel,.evidence-dock,.dock-bar,aside,section').forEach(el=>{
-   if(el.id==='orbitalStage')return;
-   el.style.visibility=el.style.visibility==='hidden'?'':'hidden';
-  });
+  // display:none (not visibility) so hidden panels reserve no space and the system recentres
+  const shell=document.querySelector('.app-shell'); if(shell)shell.classList.toggle('panels-off');
+  window.dispatchEvent(new Event('resize')); // recentre now (ResizeObserver also covers it)
  });
 })();
 </script>
