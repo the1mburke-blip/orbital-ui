@@ -2510,7 +2510,7 @@
  if(sun)sun.addEventListener('click',()=>{
   document.querySelectorAll('.slack-panel,.evidence-dock,.dock-bar,aside,section').forEach(el=>{
    if(el.id==='orbitalStage')return;
-   el.style.display=el.style.display==='none'?'':'none';
+   el.style.visibility=el.style.visibility==='hidden'?'':'hidden';
   });
  });
 })();
