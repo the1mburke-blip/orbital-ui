@@ -1233,7 +1233,7 @@
     .dock-actions { flex: 0 0 205px; }
   }
 </style>
-</head>
+<style>@media(max-width:700px){.slack-panel,aside{display:none!important}.pilot-form{font-size:12px}header{overflow:hidden}.evidence-dock{max-height:28vh;overflow:auto}}</style></head>
 <body>
 <div class="app-shell">
 
@@ -2499,8 +2499,9 @@
    const feed=document.getElementById('slackFeed');
    if(feed)feed.innerHTML=agents.length?agents.map(a=>'<div class="slack-msg"><b>'+a.id+'</b> '+(a.role||'')+' / '+(a.model||'')+' / '+(a.state||'')+'<br>'+(a.task||'')+'</div>').join(''):'<div class="slack-msg">No agents reporting. Empty seats remain empty; no fake occupancy.</div>';
    const count=document.getElementById('slackMsgCount'); if(count)count.textContent=agents.length+' live agents';
+   bodies.forEach((body,i)=>{if(i>=agents.length){const label=body.querySelector('.planet-label');const orb=body.querySelector('.planet-orb');body.dataset.state='empty';if(orb)orb.textContent='--';if(label)label.innerHTML='<div class="planet-role"><span>empty seat</span></div><div class="planet-meta"><span class="planet-model">no agent</span><span class="state-tag empty">empty</span></div>';}});
    const dock=document.getElementById('dockArtifact');
-   if(dock&&agents.length)dock.textContent=agents.map(a=>a.id+' · '+(a.task||'')+' · heartbeat '+(a.heartbeatAt||'')).join(' | ');
+   if(dock)dock.textContent=agents.length?agents.map(a=>a.id+' · '+(a.task||'')+' · heartbeat '+(a.heartbeatAt||'')).join(' | ');
   }catch(e){const r=document.getElementById('orbitReadout'); if(r)r.textContent='Relay fetch failed: '+e.message;}
  }
  poll(); setInterval(poll,3000);
