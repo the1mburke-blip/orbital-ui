@@ -4,7 +4,7 @@
 *{box-sizing:border-box}body{margin:0;background:#050811;color:#e2e8f0;font-family:system-ui,sans-serif;overflow:hidden}
 #sky{position:fixed;inset:0;background:radial-gradient(circle at 50% 50%,#16213f 0,#050811 62%)}
 .ring{position:absolute;left:50%;top:50%;border:1px solid rgba(148,163,184,.25);border-radius:50%;transform:translate(-50%,-50%)}
-#pilot{position:absolute;left:50%;top:50%;width:120px;height:120px;margin:-60px;border-radius:50%;background:radial-gradient(circle,#fef08a,#f59e0b 65%,#92400e);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#451a03;font-weight:800;box-shadow:0 0 70px #f59e0b88;text-align:center;padding:10px}
+#pilot{cursor:pointer;position:absolute;left:50%;top:50%;width:120px;height:120px;margin:-60px;border-radius:50%;background:radial-gradient(circle,#fef08a,#f59e0b 65%,#92400e);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#451a03;font-weight:800;box-shadow:0 0 70px #f59e0b88;text-align:center;padding:10px}
 #pilot small{font-weight:600;font-size:11px}
 .planet{position:absolute;width:74px;height:74px;margin:-37px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#bae6fd,#0284c7 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:11px;font-weight:700;padding:6px;box-shadow:0 0 28px #38bdf866;transition:left 1s,top 1s}
 .planet small{font-weight:500;opacity:.9}
@@ -22,7 +22,7 @@ let agents=[],pilot={},ts='',version='';
 function draw(){
  sky.innerHTML='';
  [220,340,460].forEach(d=>{const r=document.createElement('div');r.className='ring';r.style.width=r.style.height=d+'px';sky.appendChild(r)});
- const p=document.createElement('div');p.id='pilot';p.innerHTML='PILOT<small>'+(pilot.status||'unknown')+'</small><small>'+(pilot.lastPrompt||'')+'</small>';sky.appendChild(p);
+ const p=document.createElement('div');p.id='pilot';p.title='Tap pilot to toggle panel';p.onclick=()=>{const h=document.getElementById('hud');h.style.display=h.style.display==='none'?'block':'none'};p.innerHTML='PILOT<small>'+(pilot.status||'unknown')+'</small><small>'+(pilot.lastPrompt||'')+'</small>';sky.appendChild(p);
  const cx=innerWidth/2,cy=innerHeight/2,t=Date.now()/9000;
  agents.forEach((a,i)=>{
   const radius=110+(i%3)*60,ang=t*(1+(i%3)*.35)+i*(Math.PI*2/Math.max(agents.length,1));
