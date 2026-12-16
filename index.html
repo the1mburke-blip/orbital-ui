@@ -2507,7 +2507,7 @@ const feed=document.getElementById('slackFeed');
    if(dock)dock.textContent=agents.length?agents.map(a=>a.id+' · '+(a.task||'')+' · heartbeat '+(a.heartbeatAt||'')).join(' | '):'No agents reporting.';
   }catch(e){const r=document.getElementById('orbitReadout'); if(r)r.textContent='Relay fetch failed: '+e.message;}
  }
- poll(); setInterval(poll,3000);
+ poll(); setInterval(poll,1000); document.addEventListener("click",()=>setTimeout(poll,60),true);
  // Pilot tap toggles panels
  const sun=document.getElementById('pilotSun');
  if(sun)sun.addEventListener('click',()=>{
