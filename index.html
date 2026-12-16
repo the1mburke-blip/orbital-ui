@@ -2501,7 +2501,7 @@
    const count=document.getElementById('slackMsgCount'); if(count)count.textContent=agents.length+' live agents';
    bodies.forEach((body,i)=>{if(i>=agents.length){const label=body.querySelector('.planet-label');const orb=body.querySelector('.planet-orb');body.dataset.state='empty';if(orb)orb.textContent='--';if(label)label.innerHTML='<div class="planet-role"><span>empty seat</span></div><div class="planet-meta"><span class="planet-model">no agent</span><span class="state-tag empty">empty</span></div>';}});
    const dock=document.getElementById('dockArtifact');
-   if(dock)dock.textContent=agents.length?agents.map(a=>a.id+' · '+(a.task||'')+' · heartbeat '+(a.heartbeatAt||'')).join(' | ');
+   if(dock)dock.textContent=agents.length?agents.map(a=>a.id+' · '+(a.task||'')+' · heartbeat '+(a.heartbeatAt||'')).join(' | '):'No agents reporting.';
   }catch(e){const r=document.getElementById('orbitReadout'); if(r)r.textContent='Relay fetch failed: '+e.message;}
  }
  poll(); setInterval(poll,3000);
