@@ -1259,6 +1259,56 @@
     .state-tag { font-size: 8px; padding: 0 3px; }
     .stage-hud-bl { right: 14px; font-size: 9px; }
   }
+
+/* control-v1: dispatch controls, status line, tasks drawer, settings */
+.pilot-form{flex-wrap:wrap}
+.ctl-select,.ctl-model{background:rgba(15,23,42,.85);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:8px;padding:8px 10px;font:inherit;font-size:13px;min-height:38px}
+.ctl-model{width:min(260px,100%)}
+.btn-pilot-send:disabled{opacity:.5;cursor:not-allowed}
+.ctl-status{flex-basis:100%;font-size:12px;padding:4px 2px 0;color:#94a3b8}
+.ctl-status[data-level=ok]{color:#86efac}.ctl-status[data-level=warn]{color:#fbbf24}.ctl-status[data-level=bad]{color:#f87171}
+.ctl-drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100vw);z-index:300;background:rgba(2,6,23,.97);border-left:1px solid rgba(148,163,184,.3);overflow:auto;padding:12px;color:#e2e8f0;box-shadow:-12px 0 30px rgba(0,0,0,.5)}
+.ctl-drawer[hidden]{display:none}
+.ctl-drawer-head{display:flex;gap:8px;align-items:center;justify-content:space-between;position:sticky;top:-12px;background:inherit;padding:6px 0;font-size:13px}
+.ctl-drawer-head span{flex:1;color:#94a3b8;font-size:11px}
+.ctl-task{border:1px solid rgba(148,163,184,.25);border-radius:10px;padding:10px;margin:8px 0;font-size:12px}
+.ctl-task[data-state=running],.ctl-task[data-state=taken]{border-color:rgba(56,189,248,.6)}
+.ctl-task[data-state=done]{border-color:rgba(52,211,153,.6)}
+.ctl-task[data-state=failed],.ctl-task[data-state=blocked]{border-color:rgba(248,113,113,.7)}
+.ctl-task-head{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ctl-task-head .ctl-cancel{margin-left:auto}
+.ctl-task-text{margin:6px 0;color:#f8fafc;white-space:pre-wrap;word-break:break-word}
+.ctl-task-times{color:#94a3b8;font-size:11px}
+.ctl-task-progress{color:#7dd3fc;margin-top:4px}
+.ctl-task-error{color:#fca5a5;margin-top:4px}
+.ctl-result{white-space:pre-wrap;word-break:break-word;max-height:50vh;overflow:auto;background:rgba(15,23,42,.9);padding:8px;border-radius:6px;font-size:12px}
+.ctl-empty{color:#94a3b8;font-size:12px;padding:12px 0}
+.ctl-dialog{background:#0f172a;color:#e2e8f0;border:1px solid rgba(148,163,184,.4);border-radius:12px;width:min(480px,94vw);padding:16px}
+.ctl-dialog::backdrop{background:rgba(0,0,0,.6)}
+.ctl-dialog label{display:block;font-size:12px;margin:8px 0;color:#94a3b8}
+.ctl-dialog input{display:block;width:100%;box-sizing:border-box;margin-top:4px;background:#020617;color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:6px;padding:8px;font:inherit}
+.ctl-note{font-size:11px;color:#94a3b8}.ctl-note a{color:#7dd3fc}
+.ctl-row{display:flex;gap:8px;flex-wrap:wrap}
+.pilot-command-bar{flex-wrap:wrap}
+.pilot-presets{display:flex!important;gap:6px;align-items:center}
+.pilot-form{flex:1 1 520px;min-width:0;display:flex;gap:8px;align-items:center}
+.pilot-input-wrap{flex:1 1 260px;min-width:0}
+@media(max-width:700px){
+  .pilot-command-bar{gap:6px;padding:8px 10px!important}
+  .pilot-scope-badge{display:none!important}
+  .pilot-form{flex:1 1 100%;flex-wrap:wrap;gap:6px}
+  .pilot-input-wrap{flex:1 1 100%}
+  .ctl-select{flex:1 1 30%;min-width:0;padding:6px}
+  .ctl-model{flex:1 1 40%;width:auto;min-width:0;padding:6px}
+  .btn-pilot-send{flex:0 0 auto}
+  .pilot-presets{flex:0 0 auto}
+  .ctl-status{flex:1 1 100%;padding-top:0}
+  .stage-hud-tr{top:36px!important;right:8px!important}
+  .dock-content{flex-direction:column!important}
+  .dock-identity,.dock-actions,.dock-artifact-pane{flex:0 0 auto!important;width:auto!important;max-width:none!important}
+}
+/* Gate Checks tab showed the template's sample checks; there is no real data for it, so it is hidden. */
+#tabChecks{display:none!important}
 </style></head>
 <body>
 <div class="app-shell">
@@ -1288,18 +1338,52 @@
           type="text"
           id="pilotPromptInput"
           class="pilot-input"
-          placeholder="Issue directive to Pilot (Sun orchestrator only — executors receive plans via Pilot)..."
-          aria-label="Prompt Pilot orchestrator"
+          placeholder="Directive for the harness (runs for real; needs the relay key in Settings)"
+          aria-label="Directive for the harness"
         >
       </div>
-      <button type="submit" class="btn-pilot-send">Dispatch to Pilot</button>
+      <select id="dispatchTarget" class="ctl-select" aria-label="Who runs the directive">
+        <option value="pilot">Pilot</option>
+        <option value="subagent">New sub-agent</option>
+      </select>
+      <input id="dispatchModel" class="ctl-model" list="modelList" placeholder="model: harness default" aria-label="Model (provider/model)">
+      <datalist id="modelList"></datalist>
+      <button type="submit" class="btn-pilot-send" id="dispatchBtn">Dispatch</button>
     </form>
     <div class="pilot-presets">
-      <button type="button" class="preset-chip" data-preset="Re-plan Test Runner around HTTP 409 idempotency fault">Re-plan Test Runner</button>
-      <button type="button" class="preset-chip" data-preset="Allocate Release Scribe to draft v2.14 changelog">Allocate Scribe</button>
-      <button type="button" class="preset-chip" data-preset="Summarize blocked orbital gates to #pilot-ops-relay">Audit Blocked Gates</button>
+      <button type="button" class="preset-chip" id="tasksBtn">Tasks (0)</button>
+      <button type="button" class="preset-chip" id="settingsBtn">Settings</button>
     </div>
+    <div class="ctl-status" id="ctlStatus" role="status" aria-live="polite">Control: checking…</div>
   </header>
+
+  <!-- TASKS DRAWER: real directives, progress, results, cancel (control-v1) -->
+  <section class="ctl-drawer" id="tasksDrawer" aria-label="Harness tasks" hidden>
+    <div class="ctl-drawer-head">
+      <b>Harness tasks</b>
+      <span id="tasksMeta"></span>
+      <button type="button" class="hud-btn" id="tasksClose">Close</button>
+    </div>
+    <div id="tasksList" class="ctl-tasks"></div>
+  </section>
+
+  <!-- SETTINGS: any harness that speaks the relay contract; key stays in this browser -->
+  <dialog id="settingsDlg" class="ctl-dialog">
+    <form method="dialog" id="settingsForm">
+      <h3>Orbital control settings</h3>
+      <label>Title<input id="cfgTitle" placeholder="Orbital Control"></label>
+      <label>Relay endpoint (GET view, POST control)<input id="cfgRelay" type="url" required></label>
+      <label>Relay key<input id="cfgKey" type="password" autocomplete="off" placeholder="stored only in this browser"></label>
+      <label>Seats (planets, 1–12)<input id="cfgSeats" type="number" min="1" max="12"></label>
+      <label>Models offered (comma separated, provider/model)<input id="cfgModels"></label>
+      <p class="ctl-note">The key is kept in this browser's localStorage only. It is never in the page source or the repo. Any harness that implements <a href="RELAY_CONTRACT.md" target="_blank" rel="noopener">the relay contract</a> can drive this UI.</p>
+      <div class="ctl-row">
+        <button value="save" class="btn-pilot-send">Save</button>
+        <button type="button" class="hud-btn" id="cfgForgetKey">Forget key</button>
+        <button value="cancel" class="hud-btn" formnovalidate>Cancel</button>
+      </div>
+    </form>
+  </dialog>
 
   <!-- MAIN WORKSPACE: SOLAR-SYSTEM ORBITAL STAGE + READ-ONLY SLACK PANEL -->
   <div class="main-workspace">
@@ -1694,6 +1778,17 @@
   let showBeams = true;
   let lastFrameTs = performance.now();
 
+  // Seat count comes from Settings (control-v1): 1-12 planets, default 8. Extra seats reuse the
+  // template's look; every seat's content is replaced by the live relay view (or "empty seat").
+  const ORB_CFG = (() => { try { return JSON.parse(localStorage.getItem("orbital.cfg") || "{}"); } catch (e) { return {}; } })();
+  const SEATS = Math.max(1, Math.min(12, parseInt(ORB_CFG.seats, 10) || 8));
+  while (executors.length > SEATS) executors.pop();
+  for (let n = executors.length; n < SEATS; n++) {
+    const base = executors[n % 8];
+    executors.push({ ...base, id: "ex-" + (n + 1), orbitIndex: n + 1, code: "S" + (n + 1), checks: [...base.checks] });
+  }
+  if (!executors.some(e => e.id === selectedId)) selectedId = executors[0].id;
+
   // DOM refs
   const orbitalStage = document.getElementById("orbitalStage");
   const orbitSvg = document.getElementById("orbitSvg");
@@ -1750,7 +1845,7 @@
     const maxRx = stageW / 2 - orbHalf - 6; // labels flip inward at the edges, so only the orb must fit
     const minR = Math.max(60, sunHalf + 20 + orbHalf); // clear of the sun's halo rings
     const maxR = Math.max(minR + 7 * 12, Math.min(maxRx, maxRy));
-    const step = (maxR - minR) / (executors.length - 1);
+    const step = executors.length > 1 ? (maxR - minR) / (executors.length - 1) : 0;
     radii = executors.map((_, i) => minR + i * step);
   }
 
@@ -2498,16 +2593,8 @@
   }
 
   // EVENT WIRING
-  pilotForm.addEventListener("submit", (e) => {
-    e.preventDefault();
-    handlePilotDirective(pilotPromptInput.value);
-  });
-
-  document.querySelectorAll(".preset-chip").forEach((chip) => {
-    chip.addEventListener("click", () => {
-      handlePilotDirective(chip.dataset.preset || "");
-    });
-  });
+  // Dispatch is wired to the real relay control plane in the control-v1 script below; the old local
+  // mock (handlePilotDirective) is no longer called, so no fake pilot responses appear.
 
   pilotSun.addEventListener("click", () => selectTarget("pilot-sun"));
   pilotSun.addEventListener("keydown", (e) => {
@@ -2570,45 +2657,172 @@
 })();
 </script>
 <script>
+// control-v1: live relay view + real control plane (directive, progress, result, cancel).
+// Contract: RELAY_CONTRACT.md. Settings and key live in this browser's localStorage only.
 (function(){
- const FEED="https://script.google.com/macros/s/AKfycby5iCpsxUQ_0bZ-GYm_9Y6oTIreWLiLH-3qkyj-YIogmVgDSFTmBNUlyd5A2Mhw2pl26A/exec";
+ const DEFAULT_RELAY="https://script.google.com/macros/s/AKfycby5iCpsxUQ_0bZ-GYm_9Y6oTIreWLiLH-3qkyj-YIogmVgDSFTmBNUlyd5A2Mhw2pl26A/exec";
+ const DEFAULT_MODELS="google/gemini-3.1-flash-lite, openrouter/nvidia/nemotron-3.5-lightning:free";
+ const cfg=(()=>{try{return JSON.parse(localStorage.getItem('orbital.cfg')||'{}')}catch(e){return{}}})();
+ const RELAY=cfg.relay||DEFAULT_RELAY;
+ const getKey=()=>localStorage.getItem('orbital.key')||'';
+ const $=id=>document.getElementById(id);
+ const esc=v=>String(v==null?'':v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ const ago=iso=>{if(!iso)return 'never';const s=Math.round((Date.now()-Date.parse(iso))/1000);return s<90?s+'s ago':Math.round(s/60)+' min ago'};
+ const hhmmss=iso=>iso?String(iso).slice(11,19)+'Z':'—';
+ const FINAL=['done','failed','cancelled','blocked'];
+ if(cfg.title){document.title=cfg.title;}
+ const models=(cfg.models||DEFAULT_MODELS).split(',').map(m=>m.trim()).filter(Boolean);
+ $('modelList').innerHTML=models.map(m=>'<option value="'+esc(m)+'">').join('');
+
+ // Before the first poll, show seats as connecting rather than the template's sample names.
+ const bodies=()=>[...document.querySelectorAll('.executor-body')];
+ const setSeat=(body,role,model,state,orbTxt)=>{const label=body.querySelector('.planet-label');const orb=body.querySelector('.planet-orb');body.dataset.state=state;if(orb)orb.textContent=orbTxt;if(label)label.innerHTML='<div class="planet-role"><span>'+esc(role)+'</span></div><div class="planet-meta"><span class="planet-model">'+esc(model)+'</span><span class="state-tag '+esc(state)+'">'+esc(state)+'</span></div>';body.setAttribute('aria-label',role+', model '+model+', state '+state);};
+ bodies().forEach(b=>setSeat(b,'connecting…','relay','empty','..'));
+
+ let view={agents:[],pilot:{}}, tasks=[], harnessSeenAt=null, relayErr='', ctlErr='', selected=-1, ctlVersion='';
+
+ // ---- live view (public GET) ----
  async function poll(){
   try{
-   const d=await (await fetch(FEED+'?t='+Date.now(),{cache:'no-store'})).json();
+   const d=await (await fetch(RELAY+(RELAY.includes('?')?'&':'?')+'t='+Date.now(),{cache:'no-store'})).json();
+   view=d; relayErr=''; ctlVersion=d.relayVersion||'';
    const agents=Array.isArray(d.agents)?d.agents:[];
-   const tag=document.getElementById('pilotSunTag');
+   const tag=$('pilotSunTag');
    const tagText=(d.pilot?.status||'unknown')+' · '+(d.pilot?.lastPrompt||'');
    if(tag&&tag.textContent!==tagText){tag.textContent=tagText;window.dispatchEvent(new Event('resize'));}
-   const readout=document.getElementById('orbitReadout');
-   if(readout)readout.textContent='UI centre-v1 · LIVE RELAY '+(d.relayVersion||'')+' · agents '+agents.length+' · updated '+(d.timestamp||'');
-   const bodies=[...document.querySelectorAll('.executor-body')];
-   bodies.forEach((body,i)=>{
-    const a=agents[i]; const label=body.querySelector('.planet-label'); const orb=body.querySelector('.planet-orb');
-    if(a){
-     body.dataset.state=a.state||'running';
-     if(orb)orb.textContent=(a.role||a.id||'AG').slice(0,2).toUpperCase();
-     if(label)label.innerHTML='<div class="planet-role"><span>'+(a.role||a.id)+'</span></div><div class="planet-meta"><span class="planet-model">'+(a.model||'')+'</span><span class="state-tag '+(a.state||'running')+'">'+(a.state||'running')+'</span></div>';
-     body.title=a.id+' — '+(a.task||'');
-    }
+   const bs=bodies();
+   bs.forEach((body,i)=>{const a=agents[i];
+    if(a){setSeat(body,a.role||a.id,a.model||'unknown-model',a.state||'running',(a.role||a.id||'AG').slice(0,2).toUpperCase());body.title=a.id+' — '+(a.task||'');}
+    else{setSeat(body,'empty seat','no agent','empty','--');body.title='empty seat';}
    });
-   const di=document.getElementById('dockIdentity'); if(di)di.textContent=agents.length?agents[0].id+' · '+(agents[0].role||'')+' / '+(agents[0].model||'')+' / '+(agents[0].state||''):'No agent selected';
-   const da=document.getElementById('dockActions'); if(da)da.innerHTML='';
-   const at=document.getElementById('attentionStrip'); if(at)at.textContent=agents.length+' live · '+(8-agents.length)+' empty seats';
-const feed=document.getElementById('slackFeed');
-   if(feed)feed.innerHTML=agents.length?agents.map(a=>'<div class="slack-msg"><b>'+a.id+'</b> '+(a.role||'')+' / '+(a.model||'')+' / '+(a.state||'')+'<br>'+(a.task||'')+'</div>').join(''):'<div class="slack-msg">No agents reporting. Empty seats remain empty; no fake occupancy.</div>';
-   const count=document.getElementById('slackMsgCount'); if(count)count.textContent=agents.length+' live agents';
-   bodies.forEach((body,i)=>{if(i>=agents.length){const label=body.querySelector('.planet-label');const orb=body.querySelector('.planet-orb');body.dataset.state='empty';if(orb)orb.textContent='--';if(label)label.innerHTML='<div class="planet-role"><span>empty seat</span></div><div class="planet-meta"><span class="planet-model">no agent</span><span class="state-tag empty">empty</span></div>';}});
-   const dock=document.getElementById('dockArtifact');
-   if(dock)dock.textContent=agents.length?agents.map(a=>a.id+' · '+(a.task||'')+' · heartbeat '+(a.heartbeatAt||'')).join(' | '):'No agents reporting.';
-  }catch(e){const r=document.getElementById('orbitReadout'); if(r)r.textContent='Relay fetch failed: '+e.message;}
+   const overflow=agents.slice(bs.length);
+   $('orbitReadout').textContent='UI control-v1 · LIVE RELAY '+(d.relayVersion||'')+' · agents '+agents.length+' / seats '+bs.length+(overflow.length?' · +'+overflow.length+' overflow':'')+' · updated '+(d.timestamp||'');
+   const at=$('attentionStrip'); if(at)at.textContent=agents.length+' live · '+Math.max(0,bs.length-agents.length)+' empty seats'+(overflow.length?' · '+overflow.length+' agents beyond '+bs.length+' seats (listed in the side panel)':'');
+   const feed=$('slackFeed');
+   if(feed)feed.innerHTML=(agents.length?agents.map((a,i)=>'<div class="slack-msg"'+(i>=bs.length?' style="border-left:3px solid #fb923c;padding-left:6px"':'')+'><b>'+esc(a.id)+'</b>'+(i>=bs.length?' <i>(overflow — no seat)</i>':' <i>(seat '+(i+1)+')</i>')+' '+esc(a.role)+' / '+esc(a.model)+' / '+esc(a.state)+'<br>'+esc(a.task)+'</div>').join(''):'<div class="slack-msg">No agents reporting. Empty seats stay empty; no fake occupancy.</div>');
+   const count=$('slackMsgCount'); if(count)count.textContent=agents.length+' live agents';
+   renderDetail();
+  }catch(e){relayErr='relay GET failed: '+e.message;$('orbitReadout').textContent='Relay fetch failed: '+e.message;}
+  renderStatus();
  }
- poll(); setInterval(poll,1000); document.addEventListener("click",()=>setTimeout(poll,60),true);
+
+ // ---- planet tap: real detail for the agent in that seat ----
+ document.addEventListener('click',ev=>{
+  const b=ev.target.closest&&ev.target.closest('.executor-body');
+  if(b){selected=bodies().indexOf(b);setTimeout(renderDetail,0);}
+  else if(ev.target.closest&&ev.target.closest('#pilotSun')){selected=-1;setTimeout(renderDetail,0);}
+ },true);
+ function renderDetail(){
+  const di=$('dockIdentity'),da=$('dockArtifact'),dx=$('dockActions');
+  if(dx)dx.innerHTML='';
+  const agents=view.agents||[];
+  if(selected<0){
+   if(di)di.textContent='Pilot · '+(view.pilot?.status||'unknown');
+   if(da)da.innerHTML='<div class="artifact-pre">pilot status: '+esc(view.pilot?.status)+'\npilot: '+esc(view.pilot?.lastPrompt)+'\nrelay: '+esc(view.relayVersion)+' at '+esc(view.timestamp)+'\nagents live: '+agents.length+'</div>';
+   return;
+  }
+  const a=agents[selected];
+  if(!a){if(di)di.textContent='Seat '+(selected+1)+' · empty';if(da)da.innerHTML='<div class="artifact-pre">No agent in this seat. Nothing is running here.</div>';return;}
+  const t=tasks.find(t=>t.agent&&a.task&&a.task.startsWith('UI ')&&a.task.includes(String(t.text||'').replace(/\s+/g,' ').slice(0,40)));
+  if(di)di.textContent='Seat '+(selected+1)+' · '+a.id+' · '+(a.state||'');
+  if(da)da.innerHTML='<div class="artifact-pre">agent id: '+esc(a.id)+'\nrole:     '+esc(a.role)+'\nmodel:    '+esc(a.model)+'\nstate:    '+esc(a.state)+'\ntask:     '+esc(a.task)+'\nrelay at: '+esc(view.timestamp)+(t?'\n\nUI task '+esc(t.id)+' ['+esc(t.state)+']\nprogress: '+esc(t.progress)+(t.result?'\nresult:\n'+esc(t.result):''):'')+'</div>';
+ }
+
+ // ---- control plane (keyed POST) ----
+ async function control(body){
+  const key=getKey(); if(!key)throw new Error('no relay key set (Settings)');
+  const r=await fetch(RELAY,{method:'POST',body:JSON.stringify({...body,key})});
+  const j=JSON.parse(await r.text());
+  if(!j.ok)throw new Error(j.error||'relay refused');
+  return j;
+ }
+ let tasksTimer=null;
+ async function pollTasks(){
+  clearTimeout(tasksTimer);
+  if(getKey()){
+   try{const j=await control({action:'tasks'});tasks=j.tasks||[];harnessSeenAt=j.harnessSeenAt;ctlErr='';}
+   catch(e){ctlErr=e.message.includes('unknown action')?'relay has no control plane yet (needs v4-control deploy)':e.message;}
+  }
+  renderTasks();renderStatus();renderDetail();
+  const active=tasks.some(t=>!FINAL.includes(t.state));
+  tasksTimer=setTimeout(pollTasks,(active||!$('tasksDrawer').hidden)?4000:20000);
+ }
+ function renderStatus(){
+  const el=$('ctlStatus'); if(!el)return;
+  const active=tasks.filter(t=>!FINAL.includes(t.state));
+  const harnessAge=harnessSeenAt?(Date.now()-Date.parse(harnessSeenAt))/1000:Infinity;
+  let parts=[], cls='ok';
+  if(relayErr){parts.push(relayErr);cls='bad';}
+  if(!getKey()){parts.push('No relay key: Dispatch is off. Set it in Settings.');cls='warn';}
+  else if(ctlErr){parts.push('Control: '+ctlErr);cls='bad';}
+  else{
+   parts.push(harnessAge<20?'Harness online (polled '+ago(harnessSeenAt)+')':'Harness OFFLINE: last poll '+ago(harnessSeenAt)+'. Directives will wait in the queue.');
+   if(harnessAge>=20)cls='warn';
+   parts.push(active.length?active.length+' task'+(active.length>1?'s':'')+' active: '+active.map(t=>t.id+' '+t.state).join(', '):'no active tasks');
+  }
+  el.textContent=parts.join(' · '); el.dataset.level=cls;
+  $('tasksBtn').textContent='Tasks ('+tasks.length+(active.length?', '+active.length+' active':'')+')';
+  $('dispatchBtn').disabled=!getKey();
+ }
+ function renderTasks(){
+  $('tasksMeta').textContent=getKey()?(ctlErr?ctlErr:'relay '+ctlVersion+' · harness '+(harnessSeenAt?'polled '+ago(harnessSeenAt):'never seen')):'no key';
+  $('tasksList').innerHTML=tasks.length?tasks.map(t=>{
+   const final=FINAL.includes(t.state);
+   return '<article class="ctl-task" data-state="'+esc(t.state)+'">'
+    +'<div class="ctl-task-head"><span class="state-tag '+esc(t.state)+'">'+esc(t.state)+'</span> <b>'+esc(t.id)+'</b> · '+esc(t.target)+' · '+esc(t.model||'default model')+(final?'':' <button type="button" class="hud-btn ctl-cancel" data-id="'+esc(t.id)+'">Cancel</button>')+'</div>'
+    +'<div class="ctl-task-text">'+esc(t.text)+'</div>'
+    +'<div class="ctl-task-times">queued '+hhmmss(t.queuedAt)+' · taken '+hhmmss(t.takenAt)+' · started '+hhmmss(t.startedAt)+' · ended '+hhmmss(t.endedAt)+(t.agent?' · '+esc(t.agent):'')+'</div>'
+    +(t.progress?'<div class="ctl-task-progress">'+esc(t.progress)+'</div>':'')
+    +(t.error?'<div class="ctl-task-error">'+esc(t.error)+'</div>':'')
+    +(t.result?'<details'+(final?' open':'')+'><summary>Result ('+t.result.length+' chars)</summary><pre class="ctl-result">'+esc(t.result)+'</pre></details>':'')
+    +'</article>';
+  }).join(''):'<div class="ctl-empty">No tasks yet. Dispatch a directive above.</div>';
+ }
+ $('tasksList').addEventListener('click',async ev=>{
+  const b=ev.target.closest('.ctl-cancel'); if(!b)return;
+  b.disabled=true;b.textContent='Cancelling…';
+  try{const j=await control({action:'cancel',id:b.dataset.id});b.textContent=j.state;}catch(e){b.textContent='Cancel failed: '+e.message;}
+  pollTasks();
+ });
+ $('pilotForm').addEventListener('submit',async ev=>{
+  ev.preventDefault();
+  const input=$('pilotPromptInput'); const text=input.value.trim(); if(!text)return;
+  const btn=$('dispatchBtn'); btn.disabled=true; btn.textContent='Sending…';
+  try{
+   const j=await control({action:'directive',text,target:$('dispatchTarget').value,model:$('dispatchModel').value.trim()});
+   input.value=''; btn.textContent='Queued '+j.id;
+   $('tasksDrawer').hidden=false;
+  }catch(e){btn.textContent='Not sent'; $('ctlStatus').textContent='Dispatch failed: '+e.message; $('ctlStatus').dataset.level='bad';}
+  setTimeout(()=>{btn.textContent='Dispatch';btn.disabled=!getKey();},2500);
+  pollTasks();
+ });
+ $('tasksBtn').addEventListener('click',()=>{const d=$('tasksDrawer');d.hidden=!d.hidden;if(!d.hidden)pollTasks();});
+ $('tasksClose').addEventListener('click',()=>{$('tasksDrawer').hidden=true;});
+
+ // ---- settings ----
+ $('settingsBtn').addEventListener('click',()=>{
+  $('cfgTitle').value=cfg.title||''; $('cfgRelay').value=RELAY; $('cfgKey').value='';
+  $('cfgKey').placeholder=getKey()?'key saved in this browser (leave blank to keep)':'paste the relay key';
+  $('cfgSeats').value=cfg.seats||8; $('cfgModels').value=cfg.models||DEFAULT_MODELS;
+  $('settingsDlg').showModal();
+ });
+ $('cfgForgetKey').addEventListener('click',()=>{localStorage.removeItem('orbital.key');$('cfgKey').placeholder='paste the relay key';renderStatus();});
+ $('settingsDlg').addEventListener('close',()=>{
+  if($('settingsDlg').returnValue!=='save')return;
+  const next={title:$('cfgTitle').value.trim(),relay:$('cfgRelay').value.trim()||DEFAULT_RELAY,seats:Math.max(1,Math.min(12,parseInt($('cfgSeats').value,10)||8)),models:$('cfgModels').value.trim()};
+  if($('cfgKey').value.trim())localStorage.setItem('orbital.key',$('cfgKey').value.trim());
+  const reload=next.relay!==RELAY||String(next.seats)!==String(cfg.seats||8)||next.title!==(cfg.title||'')||next.models!==(cfg.models||DEFAULT_MODELS);
+  localStorage.setItem('orbital.cfg',JSON.stringify(next));
+  if(reload)location.reload(); else pollTasks();
+ });
+
+ poll(); setInterval(poll,3000); pollTasks();
  // Pilot tap toggles panels
- const sun=document.getElementById('pilotSun');
+ const sun=$('pilotSun');
  if(sun)sun.addEventListener('click',()=>{
   // display:none (not visibility) so hidden panels reserve no space and the system recentres
   const shell=document.querySelector('.app-shell'); if(shell)shell.classList.toggle('panels-off');
-  window.dispatchEvent(new Event('resize')); // recentre now (ResizeObserver also covers it)
+  window.dispatchEvent(new Event('resize'));
  });
 })();
 </script>
