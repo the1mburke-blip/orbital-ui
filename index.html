@@ -1302,15 +1302,24 @@
   .ctl-model{flex:1 1 40%;width:auto;min-width:0;padding:6px}
   .btn-pilot-send{flex:0 0 auto}
   .pilot-presets{flex:0 0 auto}
-  .ctl-status{flex:1 1 100%;padding-top:0}
-  .stage-hud-tr{top:64px!important;right:8px!important}
+  .ctl-status{flex:1 1 0;min-width:0;padding:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .state-legend{display:none!important}
+  .stage-hud-tr{right:8px!important}
+  .evidence-dock{max-height:16vh!important}
+  .app-shell.detail-open .evidence-dock{max-height:42vh!important}
+  #pilotPromptInput,.ctl-select,.ctl-model,.btn-pilot-send{min-height:30px!important;height:30px!important;padding-top:2px!important;padding-bottom:2px!important}
+  .pilot-input-wrap{min-height:30px!important}
   .dock-content{flex-direction:column!important}
   .dock-identity,.dock-actions,.dock-artifact-pane{flex:0 0 auto!important;width:auto!important;max-width:none!important}
 }
 /* Gate Checks tab showed the template's sample checks; there is no real data for it, so it is hidden. */
 #tabChecks{display:none!important}
+/* The template's sample operation id is not real data. */
+.stage-mission-id{display:none!important}
 /* Selected planet shows its full text, wrapped inside a cap so it stays on stage (phones included). */
-.executor-body.selected .planet-label{max-width:min(240px,62vw)!important}
+.executor-body.selected .planet-label{width:max-content;max-width:min(240px,62vw)!important}
+.app-shell:not(.detail-open) .executor-body.selected .planet-label{max-width:168px!important}
+@media(max-width:700px){.app-shell:not(.detail-open) .executor-body.selected .planet-label{max-width:104px!important}}
 .executor-body.selected .planet-label span{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere}
 </style></head>
 <body>
@@ -2712,8 +2721,9 @@
  // ---- planet tap: real detail for the agent in that seat ----
  document.addEventListener('click',ev=>{
   const b=ev.target.closest&&ev.target.closest('.executor-body');
-  if(b){selected=bodies().indexOf(b);setTimeout(renderDetail,0);}
-  else if(ev.target.closest&&ev.target.closest('#pilotSun')){selected=-1;setTimeout(renderDetail,0);}
+  const shell=document.querySelector('.app-shell');
+  if(b){selected=bodies().indexOf(b);shell&&shell.classList.add('detail-open');setTimeout(()=>{renderDetail();window.dispatchEvent(new Event('resize'));},0);}
+  else if(ev.target.closest&&ev.target.closest('#pilotSun')){selected=-1;shell&&shell.classList.remove('detail-open');setTimeout(renderDetail,0);}
  },true);
  function renderDetail(){
   const di=$('dockIdentity'),da=$('dockArtifact'),dx=$('dockActions');
@@ -2763,7 +2773,7 @@
    if(harnessAge>=20)cls='warn';
    parts.push(active.length?active.length+' task'+(active.length>1?'s':'')+' active: '+active.map(t=>t.id+' '+t.state).join(', '):'no active tasks');
   }
-  el.textContent=parts.join(' · '); el.dataset.level=cls;
+  el.textContent=parts.join(' · '); el.title=el.textContent; el.dataset.level=cls;
   $('tasksBtn').textContent='Tasks ('+tasks.length+(active.length?', '+active.length+' active':'')+')';
   $('dispatchBtn').disabled=!getKey();
  }
