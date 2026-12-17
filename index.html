@@ -1309,6 +1309,9 @@
 }
 /* Gate Checks tab showed the template's sample checks; there is no real data for it, so it is hidden. */
 #tabChecks{display:none!important}
+/* Selected planet shows its full text, wrapped inside a cap so it stays on stage (phones included). */
+.executor-body.selected .planet-label{max-width:min(240px,62vw)!important}
+.executor-body.selected .planet-label span{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere}
 </style></head>
 <body>
 <div class="app-shell">
