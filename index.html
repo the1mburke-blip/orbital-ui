@@ -1246,8 +1246,8 @@
   .planet-label { max-width: 168px; }
   .planet-role span, .planet-model { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .planet-meta { min-width: 0; }
-  .planet-label.align-above { left: 50%; top: auto; bottom: calc(100% + 4px); transform: translateX(-50%); }
-  .planet-label.align-below { left: 50%; top: calc(100% + 4px); transform: translateX(-50%); }
+  .planet-label.align-above { left: 50%; top: auto; bottom: calc(100% + 4px); transform: translateX(calc(-50% + var(--dx, 0px))); }
+  .planet-label.align-below { left: 50%; top: calc(100% + 4px); transform: translateX(calc(-50% + var(--dx, 0px))); }
   .executor-body.selected { z-index: 30; }
   .executor-body.selected .planet-label { max-width: none; }
   .pilot-sun-tag { width: max-content; max-width: min(88vw, 420px); white-space: normal; text-align: center; line-height: 1.3;
@@ -1305,8 +1305,12 @@
   .ctl-status{flex:1 1 0;min-width:0;padding:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .state-legend{display:none!important}
   .stage-hud-tr{right:8px!important}
-  .evidence-dock{max-height:16vh!important}
-  .app-shell.detail-open .evidence-dock{max-height:42vh!important}
+  .evidence-dock{max-height:18vh!important}
+  /* Phones: the tapped planet's full detail is in the dock; its label keeps the normal width. */
+  .app-shell .executor-body.selected .planet-label{max-width:104px!important}
+  .app-shell.detail-open .executor-body.selected .planet-label span{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+  .pilot-sun{width:64px!important;height:64px!important}
+  .pilot-sun .sun-label,.pilot-sun span:not(.pilot-sun-tag){font-size:9px!important}
   #pilotPromptInput,.ctl-select,.ctl-model,.btn-pilot-send{min-height:30px!important;height:30px!important;padding-top:2px!important;padding-bottom:2px!important}
   .pilot-input-wrap{min-height:30px!important}
   .dock-content{flex-direction:column!important}
@@ -1320,7 +1324,7 @@
 .executor-body.selected .planet-label{width:max-content;max-width:min(240px,62vw)!important}
 .app-shell:not(.detail-open) .executor-body.selected .planet-label{max-width:168px!important}
 @media(max-width:700px){.app-shell:not(.detail-open) .executor-body.selected .planet-label{max-width:104px!important}}
-.executor-body.selected .planet-label span{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere}
+.app-shell.detail-open .executor-body.selected .planet-label span{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere}
 </style></head>
 <body>
 <div class="app-shell">
@@ -1982,6 +1986,10 @@
     const hitsSun = (b) => Math.hypot(Math.max(b.l - centerX, 0, centerX - b.r), Math.max(b.t - centerY, 0, centerY - b.b)) < sunR;
     const blocked = [];
     if (pilotSunTag.offsetParent !== null) blocked.push(box(pilotSunTag, 2));
+    // HUD text and buttons are obstacles too (title, Beams/Pause, relay line).
+    orbitalStage.querySelectorAll(".stage-hud-tl *, .stage-hud-tr *, .stage-hud-bl").forEach((el) => {
+      if (!el.children.length && el.offsetParent !== null && el.getBoundingClientRect().width > 0) blocked.push(box(el, 2));
+    });
     executors.forEach((ex) => { const w = bodyElements.get(ex.id); if (w) blocked.push(box(w.querySelector(".planet-orb"), 2)); });
     // Outer rings first: they have the least room.
     [...executors].reverse().forEach((ex) => {
@@ -1989,9 +1997,11 @@
       const orb = bodyElements.get(ex.id)?.querySelector(".planet-orb");
       if (!label || !orb || ex._x == null) return;
       const w = label.offsetWidth, h = label.offsetHeight, oh = orb.offsetWidth / 2, x = ex._x, y = ex._y;
+      const clampL = (l) => Math.min(Math.max(l, 3), stageW - 3 - w);
       const rect = {
         "align-right": { l: x + oh + 9, t: y - h / 2 }, "align-left": { l: x - oh - 9 - w, t: y - h / 2 },
-        "align-above": { l: x - w / 2, t: y - oh - 4 - h }, "align-below": { l: x - w / 2, t: y + oh + 4 }
+        // Above/below labels slide sideways (--dx) to stay on the stage near its edges.
+        "align-above": { l: clampL(x - w / 2), t: y - oh - 4 - h }, "align-below": { l: clampL(x - w / 2), t: y + oh + 4 }
       };
       const out = Math.cos(ex.angle) < 0 ? "align-left" : "align-right";
       const vert = y < centerY ? "align-above" : "align-below";
@@ -2000,12 +2010,14 @@
       for (const s of order) {
         const c = rect[s]; const b = { l: c.l, t: c.t, r: c.l + w, b: c.t + h };
         let score = (b.l < 2 || b.t < 2 || b.r > stageW - 2 || b.b > stageH - 2) ? 100 : 0;
-        if (hitsSun(b)) score += 10;
+        if (hitsSun(b)) score += 40;
         blocked.forEach(o => { if (hit(b, o)) score += 10; });
         if (score < bestScore) { best = s; bestScore = score; }
         if (score === 0) break;
       }
       SIDES.forEach(c => label.classList.toggle(c, c === best));
+      const dx = (best === "align-above" || best === "align-below") ? rect[best].l - (x - w / 2) : 0;
+      label.style.setProperty("--dx", `${dx.toFixed(1)}px`);
       const c = rect[best]; blocked.push({ l: c.l, t: c.t, r: c.l + w, b: c.t + h });
     });
   }
